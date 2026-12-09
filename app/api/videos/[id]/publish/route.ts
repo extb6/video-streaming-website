@@ -1,0 +1,20 @@
+import { head } from '@vercel/blob'
+import { and, eq } from 'drizzle-orm'
+import { authorizeMutation } from '@/lib/access'
+import { db } from '@/lib/db'
+import { videos } from '@/lib/videos'
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const user = await authorizeMutation(request)
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  const { id } = await params
+  const [video] = await db.select().from(videos).where(and(eq(videos.id, id), eq(videos.userId, user.id))).limit(1)
+  if (!video) return Response.json({ error: 'Not found' }, { status: 404 })
+  if (video.published) return Response.json({ success: true })
+  try {
+    const blob = await head(video.blobPath)
+    if (blob.pathname !== video.blobPath || blob.contentType !== video.mimeType || blob.size <= 0 || blob.size > 200 * 1024 * 1024) return Response.json({ error: 'Invalid video' }, { status: 400 })
+    await db.update(videos).set({ published: true }).where(and(eq(videos.id, id), eq(videos.userId, user.id)))
+    return Response.json({ success: true })
+  } catch (error) { console.error('Publishing failed', error); return Response.json({ error: 'Could not publish video' }, { status: 400 }) }
+}
