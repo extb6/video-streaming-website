@@ -17,10 +17,12 @@ const videos = pgTable('videos', {
 
 export type Video = { id: string; title: string; description: string; category: string; createdAt: string }
 
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 2 }) : null
+
 export async function getPublishedVideos(): Promise<{ videos: Video[]; available: boolean }> {
-  if (!process.env.DATABASE_URL) return { videos: [], available: false }
+  if (!pool) return { videos: [], available: false }
   try {
-    const db = drizzle(new Pool({ connectionString: process.env.DATABASE_URL, max: 1 }))
+    const db = drizzle(pool)
     const rows = await db.select({ id: videos.id, title: videos.title, description: videos.description, category: videos.category, createdAt: videos.createdAt }).from(videos).where(eq(videos.published, true)).orderBy(desc(videos.createdAt)).limit(100)
     return { videos: rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })), available: true }
   } catch (error) {
