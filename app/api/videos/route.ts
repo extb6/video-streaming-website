@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { and, count, eq, gte, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
-import { videos } from '@/lib/videos'
+import { getPublishedVideos, videos } from '@/lib/videos'
+
+export async function GET() {
+  const result = await getPublishedVideos()
+  return Response.json(result, { status: result.available ? 200 : 503, headers: { 'Cache-Control': 'no-store' } })
+}
 
 const categories = ['Film', 'Travel', 'Music', 'Art & design', 'Stories']
 export async function POST(request: Request) {
