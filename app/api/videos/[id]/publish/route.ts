@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (video.published) return Response.json({ success: true })
   try {
     const blob = await head(video.blobPath)
-    if (blob.pathname !== video.blobPath || blob.contentType !== video.mimeType || blob.size <= 0 || blob.size > 200 * 1024 * 1024) return Response.json({ error: 'Invalid video' }, { status: 400 })
+    if (blob.pathname !== video.blobPath || blob.contentType !== video.mimeType || blob.size <= 0 || blob.size > 10 * 1024 * 1024) return Response.json({ error: 'Invalid video' }, { status: 400 })
     await db.update(videos).set({ published: true }).where(and(eq(videos.id, id), eq(videos.userId, user.id)))
     return Response.json({ success: true })
   } catch (error) { console.error('Publishing failed', error); return Response.json({ error: 'Could not publish video' }, { status: 400 }) }

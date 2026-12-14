@@ -1,4 +1,4 @@
-import { del } from '@vercel/blob'
+import { del, list } from '@vercel/blob'
 import { and, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
@@ -48,7 +48,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!video) return Response.json({ error: 'Video not found.' }, { status: 404 })
   await db.update(videos).set({ published: false }).where(eq(videos.id, id))
   try {
-    await del(video.blobPath)
+    const { blobs } = await list({ prefix: video.blobPath, limit: 2 })
+    const storedBlob = blobs.find((blob) => blob.pathname === video.blobPath)
+    if (storedBlob) await del(storedBlob.url)
   } catch (error) {
     console.error('Could not remove video file', error)
     return Response.json({ error: 'The video file could not be removed. The video is unpublished; try again.' }, { status: 502 })
