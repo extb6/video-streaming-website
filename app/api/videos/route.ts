@@ -2,17 +2,19 @@ import { randomUUID } from 'node:crypto'
 import { and, count, eq, gte, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
-import { getPublishedVideos, videos } from '@/lib/videos'
+import { getPublishedVideos, getVideoCategories, videos } from '@/lib/videos'
+import { videoCategories } from '@/lib/admin-schema'
 
 export async function GET() {
   const result = await getPublishedVideos()
   return Response.json(result, { status: result.available ? 200 : 503, headers: { 'Cache-Control': 'no-store' } })
 }
 
-const categories = ['Film', 'Travel', 'Music', 'Art & design', 'Stories']
 export async function POST(request: Request) {
   const user = await authorizeMutation(request)
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  const categories = await getVideoCategories()
+  if (!categories.length) return Response.json({ error: 'Video categories are unavailable.' }, { status: 503 })
   let input: unknown
   try { input = await request.json() } catch { return Response.json({ error: 'Invalid request' }, { status: 400 }) }
   if (!input || typeof input !== 'object') return Response.json({ error: 'Invalid request' }, { status: 400 })
@@ -22,12 +24,16 @@ export async function POST(request: Request) {
   const pathname = `videos/${id}.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`
   try {
     const created = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('frame-video-categories'))`)
+      const [validCategory] = await tx.select({ name: videoCategories.name }).from(videoCategories).where(eq(videoCategories.name, category)).limit(1)
+      if (!validCategory) return 'INVALID_CATEGORY'
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
       const [recent] = await tx.select({ value: count() }).from(videos).where(and(eq(videos.userId, user.id), gte(videos.createdAt, new Date(Date.now() - 86400000))))
       if (recent.value >= 20) return false
       await tx.insert(videos).values({ id, userId: user.id, title: title.trim(), description: description.trim(), category, mimeType, blobPath: pathname, published: false })
       return true
     })
+    if (created === 'INVALID_CATEGORY') return Response.json({ error: 'Choose an available video category.' }, { status: 400 })
     if (!created) return Response.json({ error: 'Daily upload limit reached' }, { status: 429 })
     return Response.json({ id, pathname })
   } catch (error) { console.error('Video preparation failed', error); return Response.json({ error: 'Could not prepare upload' }, { status: 500 }) }

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: 'Discover and share videos with Frame, a home for stories worth watching.',
 }
 
-export const viewport: Viewport = { themeColor: '#ffffff' }
+export const viewport: Viewport = { themeColor: '#10131d' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" className="bg-background"><body className={`${geist.className} font-sans antialiased`}>{children}{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
