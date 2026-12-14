@@ -25,6 +25,7 @@ export async function POST(request: Request) {
   if (typeof title !== 'string' || !title.trim() || title.length > 120 || typeof description !== 'string' || description.length > 2000 || typeof category !== 'string' || !categories.includes(category) || (mimeType !== 'video/mp4' && mimeType !== 'video/webm')) return Response.json({ error: 'Invalid video details' }, { status: 400 })
   const id = randomUUID()
   const pathname = `videos/${id}.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`
+  const thumbnailPath = `videos/${id}-thumbnail.jpg`
   try {
     const created = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('frame-video-categories'))`)
@@ -33,11 +34,11 @@ export async function POST(request: Request) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
       const [recent] = await tx.select({ value: count() }).from(videos).where(and(eq(videos.userId, user.id), gte(videos.createdAt, new Date(Date.now() - 86400000))))
       if (recent.value >= 20) return false
-      await tx.insert(videos).values({ id, userId: user.id, title: title.trim(), description: description.trim(), category, mimeType, blobPath: pathname, published: false })
+      await tx.insert(videos).values({ id, userId: user.id, title: title.trim(), description: description.trim(), category, mimeType, blobPath: pathname, thumbnailBlobPath: thumbnailPath, published: false })
       return true
     })
     if (created === 'INVALID_CATEGORY') return Response.json({ error: 'Choose an available video category.' }, { status: 400 })
     if (!created) return Response.json({ error: 'Daily upload limit reached' }, { status: 429 })
-    return Response.json({ id, pathname })
+    return Response.json({ id, pathname, thumbnailPath })
   } catch (error) { console.error('Video preparation failed', error); return Response.json({ error: 'Could not prepare upload' }, { status: 500 }) }
 }

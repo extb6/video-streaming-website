@@ -44,13 +44,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await authorizeMutation(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
-  const [video] = await db.select({ id: videos.id, blobPath: videos.blobPath }).from(videos).where(eq(videos.id, id)).limit(1)
+  const [video] = await db.select({ id: videos.id, blobPath: videos.blobPath, thumbnailBlobPath: videos.thumbnailBlobPath }).from(videos).where(eq(videos.id, id)).limit(1)
   if (!video) return Response.json({ error: 'Video not found.' }, { status: 404 })
   await db.update(videos).set({ published: false }).where(eq(videos.id, id))
   try {
     const { blobs } = await list({ prefix: video.blobPath, limit: 2 })
     const storedBlob = blobs.find((blob) => blob.pathname === video.blobPath)
     if (storedBlob) await del(storedBlob.url)
+    if (video.thumbnailBlobPath) {
+      const { blobs: thumbnails } = await list({ prefix: video.thumbnailBlobPath, limit: 2 })
+      const thumbnail = thumbnails.find((blob) => blob.pathname === video.thumbnailBlobPath)
+      if (thumbnail) await del(thumbnail.url)
+    }
   } catch (error) {
     console.error('Could not remove video file', error)
     return Response.json({ error: 'The video file could not be removed. The video is unpublished; try again.' }, { status: 502 })
