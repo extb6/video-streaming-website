@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videos } from '@/lib/videos'
+import { MAX_VIDEO_SIZE_BYTES, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await authorizeMutation(request)
@@ -13,7 +14,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (video.published) return Response.json({ success: true })
   try {
     const blob = await head(video.blobPath)
-    if (blob.pathname !== video.blobPath || blob.contentType !== video.mimeType || blob.size <= 0 || blob.size > 10 * 1024 * 1024) return Response.json({ error: 'Invalid video' }, { status: 400 })
+    if (blob.pathname !== video.blobPath || blob.contentType !== video.mimeType || blob.size < MIN_VIDEO_SIZE_BYTES || blob.size > MAX_VIDEO_SIZE_BYTES) return Response.json({ error: 'Invalid video' }, { status: 400 })
     await db.update(videos).set({ published: true }).where(and(eq(videos.id, id), eq(videos.userId, user.id)))
     return Response.json({ success: true })
   } catch (error) { console.error('Publishing failed', error); return Response.json({ error: 'Could not publish video' }, { status: 400 }) }
