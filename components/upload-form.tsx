@@ -6,6 +6,14 @@ import { MAX_VIDEO_SIZE_BYTES, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 
 const MAX_THUMBNAIL_SIZE = 5 * 1024 * 1024
 
+type UploadPhase = 'preparing' | 'video' | 'thumbnail' | 'thumbnail-upload' | 'publishing'
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${Math.round(bytes)} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 async function generateThumbnail(videoFile: File): Promise<File> {
   const objectUrl = URL.createObjectURL(videoFile)
   try {
@@ -44,9 +52,12 @@ export function UploadForm({ name, categories }: { name: string; categories: str
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [phase, setPhase] = useState<UploadPhase>('preparing')
+  const [transfer, setTransfer] = useState({ loaded: 0, total: 0 })
   const [error, setError] = useState('')
+  const phaseLabel: Record<UploadPhase, string> = { preparing: 'Preparing upload', video: 'Uploading video', thumbnail: 'Creating thumbnail', 'thumbnail-upload': 'Uploading thumbnail', publishing: 'Publishing video' }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setError(''); setBusy(true); setProgress(0)
+    event.preventDefault(); setError(''); setBusy(true); setProgress(0); setPhase('preparing'); setTransfer({ loaded: 0, total: 0 })
     const data = new FormData(event.currentTarget)
     let videoId: string | null = null
     let publishAttempted = false
@@ -60,16 +71,43 @@ export function UploadForm({ name, categories }: { name: string; categories: str
       if (!create.ok) throw new Error('Could not prepare your upload. Please try again.')
       const { id, pathname, thumbnailPath } = await create.json()
       videoId = id
-      await upload(pathname, file, { access: 'private', handleUploadUrl: '/api/upload', multipart: true, contentType: file.type, onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage * 0.9)) })
+      await upload(pathname, file, {
+        access: 'private',
+        handleUploadUrl: '/api/upload',
+        multipart: true,
+        contentType: file.type,
+        onUploadProgress: ({ loaded, total, percentage }) => {
+          const ratio = Math.min(1, Math.max(0, total > 0 ? loaded / total : percentage / 100))
+          setPhase('video')
+          setTransfer({ loaded, total: total || file.size })
+          setProgress((current) => Math.max(current, Math.min(89, Math.round(ratio * 89))))
+        },
+      })
+      setPhase('thumbnail')
+      setProgress((current) => Math.max(current, 89))
       const thumbnail = suppliedThumbnail instanceof File && suppliedThumbnail.size > 0 ? suppliedThumbnail : await generateThumbnail(file)
-      await upload(thumbnailPath, thumbnail, { access: 'private', handleUploadUrl: '/api/upload', contentType: 'image/jpeg', onUploadProgress: ({ percentage }) => setProgress(90 + Math.round(percentage * 0.1)) })
+      setPhase('thumbnail-upload')
+      setTransfer({ loaded: 0, total: thumbnail.size })
+      await upload(thumbnailPath, thumbnail, {
+        access: 'private',
+        handleUploadUrl: '/api/upload',
+        contentType: 'image/jpeg',
+        onUploadProgress: ({ loaded, total, percentage }) => {
+          const ratio = Math.min(1, Math.max(0, total > 0 ? loaded / total : percentage / 100))
+          setTransfer({ loaded, total: total || thumbnail.size })
+          setProgress((current) => Math.max(current, Math.min(99, 90 + Math.round(ratio * 9))))
+        },
+      })
+      setPhase('publishing')
+      setProgress((current) => Math.max(current, 99))
       publishAttempted = true
       const publish = await fetch(`/api/videos/${id}/publish`, { method: 'POST' })
       if (!publish.ok) {
         try { await cleanupDraft(id) } catch { cleanupFailed = true }
         throw new Error('Upload completed, but the video could not be published. Please try again.')
       }
-      router.push(`/watch/${id}`); router.refresh()
+      setProgress(100)
+      router.push(`/?published=${encodeURIComponent(id)}`)
     } catch (cause) {
       if (videoId && !publishAttempted) {
         try { await cleanupDraft(videoId) } catch { cleanupFailed = true }
@@ -78,5 +116,5 @@ export function UploadForm({ name, categories }: { name: string; categories: str
       setError(cleanupFailed ? `${message} The temporary draft could not be removed.` : message)
     } finally { setBusy(false) }
   }
-  return <div className="form-card"><span className="section-kicker">VIDEO UPLOAD</span><h1>Share your story.</h1><p>Welcome, {name}. Add your video to the Frame community.</p><form className="creator-form" onSubmit={submit}><label>Video title<input name="title" required maxLength={120} placeholder="Give your story a title" /></label><label>Description<textarea name="description" maxLength={2000} rows={4} placeholder="Tell viewers a little about your video" /></label><label>Category<select name="category" defaultValue={categories[0]} required>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><label>Video file<input name="file" type="file" required accept="video/mp4,video/webm" /><small>MP4 or WebM, 1 MB–1 GB.</small></label><label>Thumbnail image <span className="muted">(optional)</span><input name="thumbnail" type="file" accept="image/jpeg" /><small>Upload a JPEG up to 5 MB, or we&apos;ll create one from your video.</small></label>{busy && <p role="status">Uploading video and thumbnail: {progress}%</p>}{error && <p role="alert" className="form-error">{error}</p>}<button className="form-submit" disabled={busy}>{busy ? 'Uploading…' : 'Upload and publish'}</button></form></div>
+  return <div className="form-card"><span className="section-kicker">VIDEO UPLOAD</span><h1>Share your story.</h1><p>Welcome, {name}. Add your video to the Frame community.</p><form className="creator-form" onSubmit={submit}><label>Video title<input name="title" required maxLength={120} placeholder="Give your story a title" /></label><label>Description<textarea name="description" maxLength={2000} rows={4} placeholder="Tell viewers a little about your video" /></label><label>Category<select name="category" defaultValue={categories[0]} required>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label><label>Video file<input name="file" type="file" required accept="video/mp4,video/webm" /><small>MP4 or WebM, 1 MB–1 GB.</small></label><label>Thumbnail image <span className="muted">(optional)</span><input name="thumbnail" type="file" accept="image/jpeg" /><small>Upload a JPEG up to 5 MB, or we&apos;ll create one from your video.</small></label>{busy && <div className="upload-progress"><p role="status">{phaseLabel[phase]} · {progress}%</p><progress aria-label="Upload and publish progress" max={100} value={progress} />{(phase === 'video' || phase === 'thumbnail-upload') && transfer.total > 0 && <small>{formatFileSize(transfer.loaded)} of {formatFileSize(transfer.total)} transferred</small>}</div>}{error && <p role="alert" className="form-error">{error}</p>}<button className="form-submit" disabled={busy}>{busy ? 'Uploading…' : 'Upload and publish'}</button></form></div>
 }

@@ -7,7 +7,7 @@ import { headers } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string; published?: string }> }) {
   const [result, params] = await Promise.all([getPublishedVideos(), searchParams])
   let isAdmin = false
   let isAuthenticated = false
@@ -26,5 +26,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   } catch (error) { console.error('Could not check current session', error) }
   let ad: Awaited<ReturnType<typeof getActiveVideoAd>> = null
   try { ad = await getActiveVideoAd(viewerId) } catch (error) { console.error('Could not load active video ad', error) }
-  return <VideoHome videos={result.videos} categories={result.categories} catalogAvailable={result.available} ad={ad} settings={result.settings} initialCategory={params.category ?? 'All videos'} isAdmin={isAdmin} isAuthenticated={isAuthenticated} viewerName={viewerName} viewerEmail={viewerEmail} />
+  return <VideoHome videos={result.videos} categories={result.categories} catalogAvailable={result.available} ad={ad} settings={result.settings} initialCategory={params.category ?? 'All videos'} isAdmin={isAdmin} isAuthenticated={isAuthenticated} viewerName={viewerName} viewerEmail={viewerEmail} publishedVideoId={params.published} />
 }

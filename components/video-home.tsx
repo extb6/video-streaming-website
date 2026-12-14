@@ -14,7 +14,7 @@ function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
 
 type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
 
-export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string }) {
+export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, publishedVideoId }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; publishedVideoId?: string }) {
   const { data } = useSWR<{ videos: Video[]; categories: string[]; available: boolean; ad: VideoAdData | null; settings: CatalogSettings }>('/api/videos', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Catalog unavailable')
@@ -31,6 +31,7 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
   const [page, setPage] = useState(1)
   const [menuOpen, setMenuOpen] = useState(false)
   const featuredVideo = videos[0]
+  const publishedVideo = isAdmin && publishedVideoId ? videos.find((video) => video.id === publishedVideoId) : undefined
   const filtered = useMemo(() => videos.filter((video) => (category === 'All videos' || video.category === category) && `${video.title} ${video.description}`.toLowerCase().includes(query.toLowerCase())), [videos, category, query])
   const visibleVideos = filtered.slice(0, page * settings.videosPerPage)
   const gridStyle = { '--video-columns': settings.videosPerRow } as CSSProperties
@@ -54,6 +55,7 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     </aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
+      {publishedVideo && <div className="publish-success" role="status"><strong>Published successfully</strong><span>{publishedVideo.title} is now live on {settings.projectName}.</span><a href={`/watch/${publishedVideo.id}`}>Watch video</a></div>}
       <section className="spotlight" aria-label="Featured story" style={{ backgroundImage: `linear-gradient(90deg, rgba(9,13,22,.96) 0%, rgba(9,13,22,.72) 48%, rgba(9,13,22,.12) 100%), url('${featuredVideo?.thumbnailUrl ?? '/featured-film.png'}')` }}><div className="spotlight-copy"><span className="spotlight-kicker"><Sparkles size={15} /> {settings.tagline}</span><h1>{featuredVideo?.title ?? settings.tagline}</h1><p>{featuredVideo?.description || settings.description}</p>{featuredVideo && <p className="spotlight-video-stats">{featuredVideo.viewCount.toLocaleString()} views · {featuredVideo.likes.toLocaleString()} likes · {featuredVideo.dislikes.toLocaleString()} dislikes</p>}<div className="spotlight-actions">{featuredVideo ? <a className="spotlight-play" href={`/watch/${featuredVideo.id}`}><Play size={17} fill="currentColor" /> Watch now</a> : <a className="spotlight-play" href="#videos"><Compass size={17} /> Browse the collection</a>}<a className="spotlight-more" href="#videos">Explore {settings.projectName}</a></div></div><span className="spotlight-edition">{featuredVideo ? `${settings.projectName.toUpperCase()} · FEATURED` : 'A FILM CLUB FOR EVERY MOOD'}</span></section>
       <div className="browse-heading"><div><span className="section-kicker">CURATED FOR YOUR NEXT WATCH</span><h2>Stories worth watching</h2></div><span className="browse-count">{filtered.length} {filtered.length === 1 ? 'film' : 'films'}</span></div>
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
