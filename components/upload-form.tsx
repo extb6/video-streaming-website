@@ -2,6 +2,7 @@
 import { upload } from '@vercel/blob/client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { MAX_VIDEO_SIZE_BYTES, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 
 export function UploadForm({ name, categories }: { name: string; categories: string[] }) {
   const router = useRouter()
@@ -12,12 +13,12 @@ export function UploadForm({ name, categories }: { name: string; categories: str
     event.preventDefault(); setError(''); setBusy(true); setProgress(0)
     const data = new FormData(event.currentTarget)
     const file = data.get('file')
-    if (!(file instanceof File) || !['video/mp4', 'video/webm'].includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) { setError('Choose an MP4 or WebM video up to 10 MB.'); setBusy(false); return }
+    if (!(file instanceof File) || !['video/mp4', 'video/webm'].includes(file.type) || file.size < MIN_VIDEO_SIZE_BYTES || file.size > MAX_VIDEO_SIZE_BYTES) { setError('Choose an MP4 or WebM video between 10 MB and 1 GB.'); setBusy(false); return }
     try {
       const create = await fetch('/api/videos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: data.get('title'), description: data.get('description'), category: data.get('category'), mimeType: file.type }) })
       if (!create.ok) throw new Error('Could not prepare your upload. Please try again.')
       const { id, pathname } = await create.json()
-      await upload(pathname, file, { access: 'private', handleUploadUrl: '/api/upload', multipart: file.size > 10 * 1024 * 1024, contentType: file.type, onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)) })
+      await upload(pathname, file, { access: 'private', handleUploadUrl: '/api/upload', multipart: true, contentType: file.type, onUploadProgress: ({ percentage }) => setProgress(Math.round(percentage)) })
       const publish = await fetch(`/api/videos/${id}/publish`, { method: 'POST' })
       if (!publish.ok) throw new Error('Upload completed, but the video could not be published. Please try again.')
       router.push(`/watch/${id}`); router.refresh()
