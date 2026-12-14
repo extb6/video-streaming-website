@@ -1,8 +1,9 @@
+import { randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
-import { authUsers, videoPaymentRequests, videoSubscriptions } from '@/lib/admin-schema'
+import { authUsers, videoNotifications, videoPaymentRequests, videoSubscriptions } from '@/lib/admin-schema'
 
 export async function GET(request: Request) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -44,6 +45,7 @@ export async function PATCH(request: Request) {
       await tx.insert(videoSubscriptions).values({ userId: payment.userId, status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt })
         .onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt } })
     }
+    await tx.insert(videoNotifications).values({ id: randomUUID(), userId: payment.userId, title: status === 'approved' ? 'Premium payment verified' : 'Premium payment update', body: status === 'approved' ? 'Your payment was verified and Premium is active for one month.' : `Your payment request was declined.${note ? ` ${note}` : ''}`, actionUrl: '/account/subscription', createdAt: verifiedAt })
     return true
   })
   if (!result) return Response.json({ error: 'This payment request has already been reviewed.' }, { status: 409 })

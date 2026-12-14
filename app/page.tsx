@@ -1,14 +1,14 @@
 import { VideoHome } from '@/components/video-home'
 import { getPublishedVideos } from '@/lib/videos'
 import { auth } from '@/lib/auth'
-import { isVideoAdmin } from '@/lib/access'
+import { isUserSuspended, isVideoAdmin } from '@/lib/access'
 import { getActiveVideoAd } from '@/lib/monetization'
 import { headers } from 'next/headers'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Page() {
-  const result = await getPublishedVideos()
+export default async function Page({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const [result, params] = await Promise.all([getPublishedVideos(), searchParams])
   let isAdmin = false
   let isAuthenticated = false
   let viewerId: string | null = null
@@ -16,7 +16,7 @@ export default async function Page() {
   let viewerEmail = ''
   try {
     const session = await auth.api.getSession({ headers: await headers() })
-    if (session?.user) {
+    if (session?.user && !(await isUserSuspended(session.user.id))) {
       isAuthenticated = true
       viewerId = session.user.id
       viewerName = session.user.name
@@ -26,5 +26,5 @@ export default async function Page() {
   } catch (error) { console.error('Could not check current session', error) }
   let ad: Awaited<ReturnType<typeof getActiveVideoAd>> = null
   try { ad = await getActiveVideoAd(viewerId) } catch (error) { console.error('Could not load active video ad', error) }
-  return <VideoHome videos={result.videos} categories={result.categories} catalogAvailable={result.available} ad={ad} isAdmin={isAdmin} isAuthenticated={isAuthenticated} viewerName={viewerName} viewerEmail={viewerEmail} />
+  return <VideoHome videos={result.videos} categories={result.categories} catalogAvailable={result.available} ad={ad} settings={result.settings} initialCategory={params.category ?? 'All videos'} isAdmin={isAdmin} isAuthenticated={isAuthenticated} viewerName={viewerName} viewerEmail={viewerEmail} />
 }

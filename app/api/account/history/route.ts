@@ -1,13 +1,12 @@
 import { and, desc, eq } from 'drizzle-orm'
-import { authorizeUserMutation } from '@/lib/access'
-import { auth } from '@/lib/auth'
+import { authorizeUserMutation, getActiveUser } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videoWatchHistory } from '@/lib/admin-schema'
 import { videos } from '@/lib/videos'
 
 export async function GET(request: Request) {
-  const session = await auth.api.getSession({ headers: request.headers })
-  if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  const user = await getActiveUser(request)
+  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const history = await db.select({
     videoId: videoWatchHistory.videoId,
     title: videos.title,
@@ -16,7 +15,7 @@ export async function GET(request: Request) {
     lastPositionSeconds: videoWatchHistory.lastPositionSeconds,
     watchedAt: videoWatchHistory.watchedAt,
   }).from(videoWatchHistory).innerJoin(videos, eq(videoWatchHistory.videoId, videos.id))
-    .where(eq(videoWatchHistory.userId, session.user.id)).orderBy(desc(videoWatchHistory.watchedAt)).limit(100)
+    .where(eq(videoWatchHistory.userId, user.id)).orderBy(desc(videoWatchHistory.watchedAt)).limit(100)
   return Response.json({ history: history.map((item) => ({ ...item, watchedAt: item.watchedAt.toISOString() })) }, { headers: { 'Cache-Control': 'no-store' } })
 }
 

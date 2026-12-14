@@ -14,12 +14,12 @@ const navigation = [
   { href: '/account/settings', label: 'Account settings', icon: Settings2 },
 ]
 
-export function AccountShell({ children, name, email }: { children: ReactNode; name: string; email: string }) {
+export function AccountShell({ children, name, email, projectName, logoUrl }: { children: ReactNode; name: string; email: string; projectName: string; logoUrl: string | null }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   return <div className="admin-root account-root">
     <header className="admin-header">
-      <Link href="/" className="brand" aria-label="Frame home"><span className="brand-mark"><Activity size={17} /></span><span>Frame</span></Link>
+      <Link href="/" className="brand" aria-label={`${projectName} home`}>{logoUrl ? <img className="brand-logo" src={logoUrl} alt="" /> : <span className="brand-mark"><Activity size={17} /></span>}<span>{projectName}</span></Link>
       <div className="admin-header-right"><span className="admin-user">{name || email}</span><SignOutButton /><button className="icon-button dashboard-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close account menu' : 'Open account menu'} aria-expanded={menuOpen}><span className="sr-only">{menuOpen ? 'Close account menu' : 'Open account menu'}</span>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
     </header>
     <div className="admin-workspace">
@@ -29,7 +29,7 @@ export function AccountShell({ children, name, email }: { children: ReactNode; n
           const active = href === '/account' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
           return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>
         })}</nav>
-        <div className="admin-sidebar-footer"><span className="status-dot" />Member account</div>
+        <div className="admin-sidebar-footer"><span className="status-dot" />{projectName} member account</div>
       </aside>
       <main className="admin-main">{children}</main>
     </div>

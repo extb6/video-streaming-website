@@ -2,11 +2,12 @@
 
 import { useState, type FormEvent } from 'react'
 import useSWR from 'swr'
-import { Check, Clock3, ExternalLink, ShieldCheck, Sparkles } from 'lucide-react'
+import { Check, Clock3, ExternalLink, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 
 type SubscriptionResponse = {
   settings: { planName: string; currency: string; priceCents: number; paymentInstructions: string; paymentUrl: string | null; supportEmail: string | null } | null
   subscription: { status: string; currentPeriodEnd: string | null }
+  balanceCents: number
   requests: { id: string; amountCents: number; currency: string; paymentReference: string; status: string; reviewNote: string | null; createdAt: string }[]
 }
 const fetcher = async (url: string): Promise<SubscriptionResponse> => {
@@ -35,6 +36,16 @@ export function AccountSubscription() {
     } catch (cause) { setFormError(cause instanceof Error ? cause.message : 'Could not submit payment details.') } finally { setBusy(false) }
   }
 
+  async function purchaseWithWallet() {
+    setBusy(true); setMessage(''); setFormError('')
+    try {
+      const response = await fetch('/api/account/subscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ useWallet: true }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Could not purchase Premium with wallet balance.')
+      setMessage('Premium is active for one month.'); await mutate()
+    } catch (cause) { setFormError(cause instanceof Error ? cause.message : 'Could not purchase Premium.') } finally { setBusy(false) }
+  }
+
   const settings = data?.settings
   const active = data?.subscription.status === 'active'
   return <div className="admin-page">
@@ -47,7 +58,8 @@ export function AccountSubscription() {
       <ul className="subscription-benefits"><li><Check size={17} /> Ad-free viewing across Frame</li><li><Check size={17} /> Access begins after payment verification</li><li><Check size={17} /> No automatic renewal or charges</li></ul>
       {active && <p className="subscription-renewal"><ShieldCheck size={16} /> Premium access through {data?.subscription.currentPeriodEnd ? formatDate(data.subscription.currentPeriodEnd) : 'your current billing period'}.</p>}
     </section>
-    {!active && <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Activate Premium</h2><p>Use the payment instructions below. Your plan remains free until the payment is verified.</p></div><Clock3 size={18} /></div>
+    {!active && <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Activate Premium</h2><p>Use your wallet balance for an instant purchase, or submit a payment reference for review.</p></div><Clock3 size={18} /></div>
+      <div className="wallet-purchase-panel"><div><span className="section-kicker">WALLET BALANCE</span><strong>{formatMoney(data?.balanceCents ?? 0, settings?.currency ?? 'USD')}</strong></div><button className="admin-primary-button" type="button" disabled={busy || !settings || (data?.balanceCents ?? 0) < settings.priceCents} onClick={() => void purchaseWithWallet()}><Wallet size={16} />{data?.balanceCents && settings && data.balanceCents >= settings.priceCents ? `Buy ${settings.planName}` : 'Add balance to continue'}</button></div>
       {!settings?.paymentInstructions ? <p className="admin-alert">Payment instructions are not available yet. Please check back later{settings?.supportEmail ? ` or contact ${settings.supportEmail}` : ''}.</p> : <>
         <div className="payment-instructions">{settings.paymentInstructions}</div>
         {settings.paymentUrl && <a className="admin-subtle-link payment-external-link" href={settings.paymentUrl} target="_blank" rel="noopener noreferrer">Open payment page <ExternalLink size={15} /></a>}
