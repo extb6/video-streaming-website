@@ -103,9 +103,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!target) return Response.json({ error: 'Member not found.' }, { status: 404 })
   const [admin] = await db.select({ userId: videoAdmins.userId }).from(videoAdmins).where(eq(videoAdmins.userId, id)).limit(1)
   if (admin) return Response.json({ error: 'Remove administrator access before deleting this account.' }, { status: 409 })
-  const ownedVideos = await db.select({ id: videos.id, blobPath: videos.blobPath }).from(videos).where(eq(videos.userId, id))
+  const ownedVideos = await db.select({ id: videos.id, blobPath: videos.blobPath, thumbnailBlobPath: videos.thumbnailBlobPath }).from(videos).where(eq(videos.userId, id))
   try {
-    if (ownedVideos.length) await del(ownedVideos.map((video) => video.blobPath))
+    if (ownedVideos.length) await del(ownedVideos.flatMap((video) => [video.blobPath, ...(video.thumbnailBlobPath ? [video.thumbnailBlobPath] : [])]))
   } catch (error) {
     console.error('Could not remove member video files', error)
     return Response.json({ error: 'Video files could not be removed. The account was not deleted.' }, { status: 502 })

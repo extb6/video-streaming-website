@@ -39,7 +39,7 @@ button { cursor:pointer; }
 .video-grid { display:grid; grid-template-columns:repeat(var(--video-columns,3),minmax(0,1fr)); gap:36px 18px; }
 .video-card a { display:block; }
 .video-card-art { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:12px; background:var(--muted); }
-.video-card-art video { width:100%; height:100%; object-fit:cover; }
+.video-card-art video,.video-card-art img { width:100%; height:100%; object-fit:cover; }
 .video-play { position:absolute; inset:0; display:grid; place-items:center; color:var(--background); opacity:0; background:rgba(0,0,0,.2); transition:opacity .15s; }
 .video-card a:hover .video-play,.video-card a:focus-visible .video-play { opacity:1; }
 .video-card-body { display:flex; gap:12px; padding:12px 0 0; }
