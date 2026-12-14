@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Clock3, CreditCard, LayoutDashboard, Settings2 } from 'lucide-react'
+import { Activity, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
+import { useState } from 'react'
 
 const navigation = [
   { href: '/account', label: 'Overview', icon: LayoutDashboard },
@@ -15,17 +16,18 @@ const navigation = [
 
 export function AccountShell({ children, name, email }: { children: ReactNode; name: string; email: string }) {
   const pathname = usePathname()
+  const [menuOpen, setMenuOpen] = useState(false)
   return <div className="admin-root account-root">
     <header className="admin-header">
       <Link href="/" className="brand" aria-label="Frame home"><span className="brand-mark"><Activity size={17} /></span><span>Frame</span></Link>
-      <div className="admin-header-right"><span className="admin-user">{name || email}</span><SignOutButton /></div>
+      <div className="admin-header-right"><span className="admin-user">{name || email}</span><SignOutButton /><button className="icon-button dashboard-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close account menu' : 'Open account menu'} aria-expanded={menuOpen}><span className="sr-only">{menuOpen ? 'Close account menu' : 'Open account menu'}</span>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
     </header>
     <div className="admin-workspace">
-      <aside className="admin-sidebar" aria-label="Account navigation">
+      <aside className={`admin-sidebar${menuOpen ? ' dashboard-nav-open' : ''}`} aria-label="Account navigation">
         <p className="admin-nav-label">YOUR FRAME</p>
         <nav className="admin-nav">{navigation.map(({ href, label, icon: Icon }) => {
           const active = href === '/account' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
-          return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}><Icon size={18} /><span>{label}</span></Link>
+          return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>
         })}</nav>
         <div className="admin-sidebar-footer"><span className="status-dot" />Member account</div>
       </aside>
