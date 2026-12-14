@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
 
-export function AuthForm() {
-  const [signup, setSignup] = useState(false)
+export function AuthForm({ initialSignup = false }: { initialSignup?: boolean }) {
+  const [signup, setSignup] = useState(initialSignup)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

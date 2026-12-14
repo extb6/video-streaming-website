@@ -28,7 +28,7 @@ export function VideoHome({ videos: initialVideos, catalogAvailable: initialCata
     <header className="topbar">
       <div className="topbar-brand"><button className="icon-button menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation"><Menu size={22} /></button><Brand /></div>
       <label className="search"><span className="sr-only">Search videos</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" /><span className="search-icon"><Search size={20} /></span></label>
-      <a className="upload-button" href={isAdmin ? '/upload' : '/sign-in'}><Upload size={19} /><span>{isAdmin ? 'Create' : 'Admin sign in'}</span></a>
+      <a className="upload-button" href={isAdmin ? '/upload' : '/sign-in?mode=signup'}><Upload size={19} /><span>{isAdmin ? 'Create' : 'Sign up'}</span></a>
     </header>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-mobile-top"><Brand /><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={20} /></button></div>
