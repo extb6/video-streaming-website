@@ -5,10 +5,13 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
-  const [{ mode }, session] = await Promise.all([
-    searchParams,
-    auth.api.getSession({ headers: await headers() }),
-  ])
-  if (session?.user) redirect(await isVideoAdmin(session.user.id) ? '/admin' : '/upload')
+  const { mode } = await searchParams
+  let session: Awaited<ReturnType<typeof auth.api.getSession>> = null
+  try {
+    session = await auth.api.getSession({ headers: await headers() })
+  } catch (error) {
+    console.error('Could not check current session', error)
+  }
+  if (session?.user) redirect(await isVideoAdmin(session.user.id) ? '/admin' : '/')
   return <main className="standalone"><a className="back-link" href="/">← Back to discover</a><AuthForm initialSignup={mode === 'signup'} /></main>
 }
