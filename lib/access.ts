@@ -2,9 +2,7 @@ import 'server-only'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { eq } from 'drizzle-orm'
-import { pgTable, text } from 'drizzle-orm/pg-core'
-
-const videoAdmins = pgTable('video_admins', { userId: text('user_id').primaryKey() })
+import { videoAdmins } from '@/lib/admin-schema'
 
 export async function isVideoAdmin(userId: string) {
   try {

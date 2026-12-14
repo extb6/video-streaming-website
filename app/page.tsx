@@ -9,9 +9,13 @@ export const dynamic = 'force-dynamic'
 export default async function Page() {
   const result = await getPublishedVideos()
   let isAdmin = false
+  let isAuthenticated = false
   try {
     const session = await auth.api.getSession({ headers: await headers() })
-    if (session?.user) isAdmin = await isVideoAdmin(session.user.id)
+    if (session?.user) {
+      isAuthenticated = true
+      isAdmin = await isVideoAdmin(session.user.id)
+    }
   } catch (error) { console.error('Could not check current session', error) }
-  return <VideoHome videos={result.videos} catalogAvailable={result.available} isAdmin={isAdmin} />
+  return <VideoHome videos={result.videos} categories={result.categories} catalogAvailable={result.available} isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
 }
