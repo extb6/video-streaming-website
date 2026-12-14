@@ -2,13 +2,15 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Clapperboard, LayoutDashboard, Settings2, Upload, Users } from 'lucide-react'
+import { Activity, Clapperboard, CreditCard, LayoutDashboard, Megaphone, Settings2, Upload, Users } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
 
 const navigation = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/videos', label: 'Videos', icon: Clapperboard },
   { href: '/admin/users', label: 'Members', icon: Users },
+  { href: '/admin/ads', label: 'Ads', icon: Megaphone },
+  { href: '/admin/payments', label: 'Payments', icon: CreditCard },
   { href: '/admin/settings', label: 'Settings', icon: Settings2 },
   { href: '/admin/upload', label: 'Upload', icon: Upload },
 ]

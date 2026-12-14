@@ -7,7 +7,7 @@ const geist = Geist({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: 'Frame — stories worth watching',
-  description: 'Discover and share videos with Frame, a home for stories worth watching.',
+  description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.',
 }
 
 export const viewport: Viewport = { themeColor: '#10131d' }

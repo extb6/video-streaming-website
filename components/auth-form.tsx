@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { authClient } from '@/lib/auth-client'
 
-export function AuthForm({ initialSignup = false, adminMode = false }: { initialSignup?: boolean; adminMode?: boolean }) {
+export function AuthForm({ initialSignup = false, adminMode = false, redirectTo = '/' }: { initialSignup?: boolean; adminMode?: boolean; redirectTo?: string }) {
   const [signup, setSignup] = useState(initialSignup && !adminMode)
   const isSignup = !adminMode && signup
   const [name, setName] = useState('')
@@ -17,7 +17,7 @@ export function AuthForm({ initialSignup = false, adminMode = false }: { initial
     try {
       const result = isSignup ? await authClient.signUp.email({ name, email, password }) : await authClient.signIn.email({ email, password })
       if (result.error) { setError(isSignup ? 'Could not create your account. Please check your details and try again.' : 'Could not sign in. Please check your details and try again.'); return }
-      router.push(adminMode ? '/admin' : '/'); router.refresh()
+      router.push(adminMode ? '/admin' : redirectTo); router.refresh()
     } catch { setError('Something went wrong. Please try again.') } finally { setBusy(false) }
   }
   return <div className="form-card"><span className="section-kicker">{adminMode ? 'ADMIN ACCESS' : 'FRAME ACCOUNT'}</span><h1>{adminMode ? 'Administrator sign in.' : isSignup ? 'Start sharing stories.' : 'Welcome back.'}</h1><p>{adminMode ? 'Sign in with an administrator account to manage your video library and members.' : isSignup ? 'Create an account to join Frame. Video uploads are reserved for administrators.' : 'Sign in to your Frame account.'}</p><form onSubmit={submit} className="creator-form">{isSignup && <label>Name<input required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>}<label>Email<input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label><label>Password<input type="password" required minLength={8} maxLength={128} autoComplete={isSignup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} /></label>{error && <p role="alert" className="form-error">{error}</p>}<button className="form-submit" disabled={busy}>{busy ? 'Please wait…' : isSignup ? 'Create account' : adminMode ? 'Admin sign in' : 'Sign in'}</button></form>{!adminMode && <button className="text-button" onClick={() => { setSignup(!signup); setError('') }}>{isSignup ? 'Already have an account? Sign in' : 'New to Frame? Create an account'}</button>}</div>
