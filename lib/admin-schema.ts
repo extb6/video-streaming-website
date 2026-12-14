@@ -1,4 +1,4 @@
-import { boolean, char, integer, pgTable, primaryKey, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { boolean, char, integer, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
 
 export const authUsers = pgTable('user', {
   id: text('id').primaryKey(),
@@ -6,6 +6,10 @@ export const authUsers = pgTable('user', {
   email: text('email').notNull(),
   emailVerified: boolean('emailVerified').notNull().default(false),
   image: text('image'),
+  role: text('role').notNull().default('user'),
+  banned: boolean('banned').notNull().default(false),
+  banReason: text('banReason'),
+  banExpires: timestamp('banExpires'),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })
@@ -74,4 +78,74 @@ export const videoWatchHistory = pgTable('video_watch_history', {
   videoId: text('video_id').notNull(),
   lastPositionSeconds: integer('last_position_seconds').notNull().default(0),
   watchedAt: timestamp('watched_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.userId, table.videoId] })])
+
+export const videoWallets = pgTable('video_wallets', {
+  userId: text('user_id').primaryKey(),
+  balanceCents: integer('balance_cents').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoWalletTransactions = pgTable('video_wallet_transactions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  actorId: text('actor_id').notNull(),
+  kind: text('kind').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  balanceAfterCents: integer('balance_after_cents').notNull(),
+  note: varchar('note', { length: 500 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoNotifications = pgTable('video_notifications', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  title: varchar('title', { length: 120 }).notNull(),
+  body: text('body').notNull(),
+  actionUrl: text('action_url'),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoSiteSettings = pgTable('video_site_settings', {
+  id: smallint('id').primaryKey().default(1),
+  projectName: varchar('project_name', { length: 80 }).notNull(),
+  tagline: varchar('tagline', { length: 160 }).notNull(),
+  description: varchar('description', { length: 500 }).notNull(),
+  logoUrl: text('logo_url'),
+  supportEmail: varchar('support_email', { length: 254 }),
+  videosPerRow: integer('videos_per_row').notNull().default(4),
+  videosPerPage: integer('videos_per_page').notNull().default(24),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoSmtpSettings = pgTable('video_smtp_settings', {
+  id: smallint('id').primaryKey().default(1),
+  host: varchar('host', { length: 255 }).notNull(),
+  port: integer('port').notNull(),
+  secure: boolean('secure').notNull().default(false),
+  username: varchar('username', { length: 255 }),
+  passwordCiphertext: text('password_ciphertext'),
+  passwordIv: text('password_iv'),
+  passwordAuthTag: text('password_auth_tag'),
+  fromName: varchar('from_name', { length: 120 }).notNull(),
+  fromEmail: varchar('from_email', { length: 254 }).notNull(),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoMemberStatus = pgTable('video_member_status', {
+  userId: text('user_id').primaryKey(),
+  status: text('status').notNull().default('active'),
+  note: varchar('note', { length: 500 }),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoReactions = pgTable('video_reactions', {
+  userId: text('user_id').notNull(),
+  videoId: text('video_id').notNull(),
+  reaction: text('reaction').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.userId, table.videoId] })])

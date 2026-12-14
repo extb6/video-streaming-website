@@ -12,7 +12,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   try { input = await request.json() } catch { return Response.json({ error: 'Invalid request' }, { status: 400 }) }
   if (!input || typeof input !== 'object' || Array.isArray(input)) return Response.json({ error: 'Invalid request' }, { status: 400 })
   const body = input as Record<string, unknown>
-  const update: { title?: string; description?: string; category?: string; published?: boolean } = {}
+  const update: { title?: string; description?: string; category?: string; published?: boolean; premiumOnly?: boolean } = {}
   if ('title' in body) {
     if (typeof body.title !== 'string' || !body.title.trim() || body.title.length > 120) return Response.json({ error: 'Title must be 1–120 characters.' }, { status: 400 })
     update.title = body.title.trim()
@@ -30,6 +30,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if ('published' in body) {
     if (typeof body.published !== 'boolean') return Response.json({ error: 'Published must be true or false.' }, { status: 400 })
     update.published = body.published
+  }
+  if ('premiumOnly' in body) {
+    if (typeof body.premiumOnly !== 'boolean') return Response.json({ error: 'Premium access must be true or false.' }, { status: 400 })
+    update.premiumOnly = body.premiumOnly
   }
   if (!Object.keys(update).length) return Response.json({ error: 'No editable fields provided.' }, { status: 400 })
   const [updated] = await db.update(videos).set(update).where(eq(videos.id, id)).returning({ id: videos.id })

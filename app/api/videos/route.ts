@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, count, eq, gte, sql } from 'drizzle-orm'
-import { authorizeMutation } from '@/lib/access'
-import { auth } from '@/lib/auth'
+import { authorizeMutation, getActiveUser } from '@/lib/access'
 import { getActiveVideoAd } from '@/lib/monetization'
 import { db } from '@/lib/db'
 import { getPublishedVideos, getVideoCategories, videos } from '@/lib/videos'
@@ -9,8 +8,8 @@ import { videoCategories } from '@/lib/admin-schema'
 
 export async function GET(request: Request) {
   const result = await getPublishedVideos()
-  const session = await auth.api.getSession({ headers: request.headers })
-  const ad = await getActiveVideoAd(session?.user?.id ?? null)
+  const viewer = await getActiveUser(request)
+  const ad = await getActiveVideoAd(viewer?.id ?? null)
   return Response.json({ ...result, ad }, { status: result.available ? 200 : 503, headers: { 'Cache-Control': 'no-store' } })
 }
 
