@@ -6,7 +6,7 @@ import { MAX_VIDEO_SIZE_BYTES, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 
 const MAX_THUMBNAIL_SIZE = 5 * 1024 * 1024
 
-type UploadPhase = 'preparing' | 'video' | 'thumbnail' | 'thumbnail-upload' | 'publishing'
+type UploadPhase = 'preparing' | 'video' | 'thumbnail' | 'thumbnail-upload' | 'publishing' | 'complete'
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${Math.round(bytes)} B`
@@ -55,7 +55,7 @@ export function UploadForm({ name, categories }: { name: string; categories: str
   const [phase, setPhase] = useState<UploadPhase>('preparing')
   const [transfer, setTransfer] = useState({ loaded: 0, total: 0 })
   const [error, setError] = useState('')
-  const phaseLabel: Record<UploadPhase, string> = { preparing: 'Preparing upload', video: 'Uploading video', thumbnail: 'Creating thumbnail', 'thumbnail-upload': 'Uploading thumbnail', publishing: 'Publishing video' }
+  const phaseLabel: Record<UploadPhase, string> = { preparing: 'Preparing upload', video: 'Uploading video', thumbnail: 'Creating thumbnail', 'thumbnail-upload': 'Uploading thumbnail', publishing: 'Publishing video', complete: 'Published successfully' }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(''); setBusy(true); setProgress(0); setPhase('preparing'); setTransfer({ loaded: 0, total: 0 })
     const data = new FormData(event.currentTarget)
@@ -106,7 +106,9 @@ export function UploadForm({ name, categories }: { name: string; categories: str
         try { await cleanupDraft(id) } catch { cleanupFailed = true }
         throw new Error('Upload completed, but the video could not be published. Please try again.')
       }
+      setPhase('complete')
       setProgress(100)
+      await new Promise((resolve) => setTimeout(resolve, 1200))
       router.push(`/?published=${encodeURIComponent(id)}`)
     } catch (cause) {
       if (videoId && !publishAttempted) {
