@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const result = await handleUpload({ request, body, onBeforeGenerateToken: async (pathname) => {
       const [video] = await db.select().from(videos).where(and(eq(videos.blobPath, pathname), eq(videos.userId, user.id), eq(videos.published, false))).limit(1)
       if (!video || Date.now() - video.createdAt.getTime() > 60 * 60 * 1000) throw new Error('Invalid upload')
-      return { allowedContentTypes: [video.mimeType], maximumSizeInBytes: 200 * 1024 * 1024, validUntil: Date.now() + 60 * 60 * 1000, allowOverwrite: false, addRandomSuffix: false }
+      return { allowedContentTypes: [video.mimeType], maximumSizeInBytes: 10 * 1024 * 1024, validUntil: Date.now() + 60 * 60 * 1000, allowOverwrite: false, addRandomSuffix: false }
     } })
     return Response.json(result)
   } catch (error) { console.error('Upload token request failed', error); return Response.json({ error: 'Could not start upload' }, { status: 400 }) }
