@@ -634,7 +634,7 @@ button { cursor:pointer; }
   .video-grid .video-card-art { border-radius:12px; }
 }
 
-.user-avatar { display:inline-grid; flex:none; place-items:center; overflow:hidden; border-radius:50%; background:var(--muted); color:var(--foreground); font-size:13px; font-weight:750; }
+.user-avatar { display:inline-grid; width:32px; height:32px; flex:none; place-items:center; overflow:hidden; border-radius:50%; background:var(--muted); color:var(--foreground); font-size:13px; font-weight:750; }
 .user-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
 .dashboard-header-avatar { width:34px; height:34px; }
 .account-profile-menu { position:relative; }
