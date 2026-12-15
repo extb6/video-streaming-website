@@ -18,7 +18,7 @@ export function SocialFooter({ siteName }: { siteName: string }) {
     window.open(target, '_blank', 'noopener,noreferrer')
   }
 
-  return <nav className="site-social-links" aria-label="Share Frame">
+  return <nav className="site-social-links" aria-label={`Share ${siteName}`}>
     {platforms.map((platform) => <button type="button" key={platform.id} aria-label={`Share ${siteName} on ${platform.label}`} title={platform.label} onClick={() => share(platform.id)}>
       <img src={`https://thesvg.org/icons/${platform.id}/mono.svg`} alt="" aria-hidden="true" />
     </button>)}

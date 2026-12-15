@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
 import { authUsers, videoAdmins, videoKycSubmissions, videoMemberStatus, videoNotifications, videoPaymentRequests, videoPublisherRequests, videoPublishers, videoReactions, videoSubscriptions, videoWallets, videoWalletTransactions, videoWatchHistory } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 import { videos } from '@/lib/videos'
 import { deleteVideoAssets } from '@/lib/video-storage'
 import { deleteKycDocument } from '@/lib/kyc-storage'
@@ -84,7 +84,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         } else {
           await tx.update(videoSubscriptions).set({ status: 'canceled', currentPeriodEnd: now, updatedAt: now }).where(eq(videoSubscriptions.userId, id))
         }
-        await tx.insert(videoNotifications).values({ id: randomUUID(), userId: id, title: values.premium ? 'Premium access granted' : 'Premium access updated', body: values.premium ? 'An administrator granted one month of Premium access.' : 'Your Premium membership was ended by an administrator.', actionUrl: '/account/subscription', createdAt: now })
       }
     })
   } catch (error) {
@@ -92,6 +91,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     console.error('Could not update member details', error)
     return Response.json({ error: 'Could not update member details.' }, { status: 500 })
   }
+  if (hasPremiumChange) await notifyUser(id, 'premium_access_changed', { detail: values.premium === true ? 'An administrator granted one month of Premium access.' : 'Your Premium membership was ended by an administrator.' }, '/account/subscription')
   return Response.json({ success: true })
 }
 

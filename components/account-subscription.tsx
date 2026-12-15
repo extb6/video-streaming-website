@@ -60,10 +60,10 @@ export function AccountSubscription() {
     {error && <p className="admin-alert" role="alert">{error.message}</p>}{message && <p className="admin-success" role="status">{message}</p>}{formError && <p className="admin-alert" role="alert">{formError}</p>}
     <section className="subscription-hero">
       <div className="subscription-hero-top"><span className="account-membership-icon"><Sparkles size={21} /></span><span className={`status-pill${active ? ' published' : ''}`}>{active ? 'Active' : data?.subscription.status === 'expired' ? 'Expired' : 'Free plan'}</span></div>
-      <h2>{active ? 'Frame Premium' : 'Choose your membership'}</h2>
+      <h2>{active ? 'cursory.click Premium' : 'Choose your membership'}</h2>
       {active ? <>
         <p className="subscription-price">Premium access <span>is active</span></p>
-        <ul className="subscription-benefits"><li><Check size={17} /> Ad-free viewing across Frame</li><li><Check size={17} /> Access through your billing period</li><li><Check size={17} /> No automatic renewal or charges</li></ul>
+        <ul className="subscription-benefits"><li><Check size={17} /> Ad-free viewing across cursory.click</li><li><Check size={17} /> Access through your billing period</li><li><Check size={17} /> No automatic renewal or charges</li></ul>
         <p className="subscription-renewal"><ShieldCheck size={16} /> Premium access through {data?.subscription.currentPeriodEnd ? formatDate(data.subscription.currentPeriodEnd) : 'your current billing period'}.</p>
       </> : <>
         <p className="subscription-intro">Choose the level that fits. Annual billing includes a clear yearly saving, and every payment is reviewed before access activates.</p>
@@ -72,7 +72,7 @@ export function AccountSubscription() {
         </button>)}</div>
         <fieldset className="billing-interval-options"><legend>Billing frequency</legend><label><input type="radio" name="billing-interval" value="monthly" checked={billingInterval === 'monthly'} onChange={() => setBillingInterval('monthly')} /><span>Monthly</span></label><label><input type="radio" name="billing-interval" value="yearly" checked={billingInterval === 'yearly'} onChange={() => setBillingInterval('yearly')} /><span>Yearly · save {formatMoney(selectedPlan.yearlyDiscountCents, settings?.currency ?? 'USD')}</span></label></fieldset>
         <p className="selected-plan-price">{formatMoney(amountCents, settings?.currency ?? 'USD')} <span>/ {billingInterval === 'yearly' ? 'year' : 'month'}</span></p>
-        <ul className="subscription-benefits"><li><Check size={17} /> Ad-free viewing across Frame</li><li><Check size={17} /> Access begins after payment verification</li><li><Check size={17} /> No automatic renewal or charges</li></ul>
+        <ul className="subscription-benefits"><li><Check size={17} /> Ad-free viewing across cursory.click</li><li><Check size={17} /> Access begins after payment verification</li><li><Check size={17} /> No automatic renewal or charges</li></ul>
       </>}
     </section>
     {!active && <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Activate Premium</h2><p>Pay from your wallet for instant activation, or submit a payment reference for review.</p></div><Clock3 size={18} /></div>

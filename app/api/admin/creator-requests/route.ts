@@ -5,6 +5,7 @@ import { getAdminUser } from '@/lib/admin-auth'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
 import { authUsers, videoKycSubmissions, videoPublisherRequests, videoPublishers } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 import { deleteKycDocument, getKycStorage } from '@/lib/kyc-storage'
 
 export async function GET(request: Request) {
@@ -49,6 +50,8 @@ export async function POST(request: Request) {
         return 'UPDATED'
       })
       if (result === 'NOT_PENDING') return NextResponse.json({ error: 'This verification was already reviewed or is unavailable.' }, { status: 409 })
+      const [submission] = await db.select({ userId: videoKycSubmissions.userId }).from(videoKycSubmissions).where(eq(videoKycSubmissions.id, id)).limit(1)
+      if (submission) await notifyUser(submission.userId, decision === 'approved' ? 'kyc_approved' : 'kyc_rejected', { detail: note || 'Please review your submission and contact support if you need help.' }, '/account/creator')
       return NextResponse.json({ success: true, documentDeleted: true }, { headers: { 'Cache-Control': 'no-store' } })
     }
 
@@ -61,10 +64,11 @@ export async function POST(request: Request) {
         await tx.insert(videoPublishers).values({ userId: application.userId, approvedBy: actor.id, approvedAt: now }).onConflictDoNothing()
       }
       await tx.update(videoPublisherRequests).set({ status: decision, reviewNote: note || null, reviewedBy: actor.id, reviewedAt: now, updatedAt: now }).where(and(eq(videoPublisherRequests.id, id), eq(videoPublisherRequests.status, 'pending')))
-      return 'UPDATED'
+      return application.userId
     })
     if (result === 'NOT_PENDING') return NextResponse.json({ error: 'This publisher request was already reviewed.' }, { status: 409 })
     if (result === 'KYC_REQUIRED') return NextResponse.json({ error: 'Publisher access cannot be approved without approved identity verification.' }, { status: 409 })
+    await notifyUser(result, decision === 'approved' ? 'publisher_approved' : 'publisher_rejected', { detail: note || 'Please contact support if you have questions.' }, '/account/creator')
     return NextResponse.json({ success: true }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('Creator review failed', error)

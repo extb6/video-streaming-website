@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { authorizeUserMutation, getActiveUser } from '@/lib/access'
 import { db } from '@/lib/db'
-import { videoNotifications, videoPaymentRequests, videoSubscriptions, videoWallets, videoWalletTransactions } from '@/lib/admin-schema'
+import { videoPaymentRequests, videoSubscriptions, videoWallets, videoWalletTransactions } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 import { getPaymentSettings, getSubscriptionState } from '@/lib/monetization'
 import { getPlanPriceCents } from '@/lib/premium-plans'
 
@@ -59,10 +60,10 @@ export async function POST(request: Request) {
       const [purchase] = await tx.insert(videoPaymentRequests).values({ id: randomUUID(), userId: user.id, amountCents, currency: settings.currency, planName: plan.name, billingInterval, paymentReference: 'wallet-balance', status: 'approved', verifiedBy: user.id, verifiedAt: now, reviewNote: 'Paid using wallet balance.', createdAt: now }).returning({ id: videoPaymentRequests.id })
       await tx.insert(videoWalletTransactions).values({ id: randomUUID(), userId: user.id, actorId: user.id, kind: 'premium_purchase', amountCents: -amountCents, balanceAfterCents, note: `${plan.name} (${billingInterval})`, createdAt: now })
       await tx.insert(videoSubscriptions).values({ userId: user.id, status: 'active', currentPeriodStart: now, currentPeriodEnd: periodEnd, currentPaymentRequestId: purchase.id, updatedAt: now }).onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: now, currentPeriodEnd: periodEnd, currentPaymentRequestId: purchase.id, updatedAt: now } })
-      await tx.insert(videoNotifications).values({ id: randomUUID(), userId: user.id, title: 'Premium is active', body: `${plan.name} is active for ${periodMonths === 12 ? 'one year' : 'one month'}.`, actionUrl: '/account/subscription', createdAt: now })
       return { balanceCents: balanceAfterCents }
     })
     if (!result) return Response.json({ error: 'Your wallet balance is not enough to purchase this Premium plan.' }, { status: 409 })
+    await notifyUser(user.id, 'payment_approved', { plan: plan.name, period: periodMonths === 12 ? 'one year' : 'one month', detail: '' }, '/account/subscription')
     return Response.json({ success: true, balanceCents: result.balanceCents }, { status: 201 })
   }
 

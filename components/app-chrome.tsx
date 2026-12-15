@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Clock3, Compass, CreditCard, Home, LayoutDashboard, Play, Settings2, Upload, Users, Clapperboard } from 'lucide-react'
+import { Bell, Clock3, Compass, CreditCard, Home, LayoutDashboard, Play, Settings2, Upload, Users, Clapperboard } from 'lucide-react'
 
 const visitorLinks = [
   { href: '/', label: 'Home', icon: Home },
@@ -16,6 +16,7 @@ const accountLinks = [
   { href: '/account', label: 'Overview', icon: LayoutDashboard },
   { href: '/account/history', label: 'History', icon: Clock3 },
   { href: '/account/subscription', label: 'Plans', icon: CreditCard },
+  { href: '/account#notifications', label: 'Alerts', icon: Bell },
   { href: '/account/settings', label: 'Settings', icon: Settings2 },
 ]
 
@@ -54,7 +55,7 @@ export function AppChrome() {
       })}
     </nav>
     {!isAdmin && <footer className="policy-footer">
-      <span>© {new Date().getFullYear()} Frame. All rights reserved.</span>
+      <span>© {new Date().getFullYear()} cursory.click. All rights reserved.</span>
       <span className="policy-footer-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></span>
     </footer>}
   </>

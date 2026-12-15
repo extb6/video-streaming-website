@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { authorizeUserMutation, getActiveUser } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videoKycSubmissions, videoPublisherRequests, videoPublishers } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 import { getKycStorage, KYC_DOCUMENT_TYPES, MAX_KYC_DOCUMENT_BYTES } from '@/lib/kyc-storage'
 
 const idTypes = new Set(['passport', 'national_id', 'drivers_license', 'residence_permit'])
@@ -125,6 +126,7 @@ export async function POST(request: Request) {
     })
     if (outcome === 'KYC_REQUIRED') return NextResponse.json({ error: 'Complete identity verification before requesting publisher access.' }, { status: 403 })
     if (outcome === 'ALREADY_PUBLISHER' || outcome === 'ALREADY_REQUESTED') return NextResponse.json({ error: 'A publisher request is already approved or awaiting review.' }, { status: 409 })
+    await notifyUser(user.id, 'publisher_request_received', {}, '/account/creator')
     return NextResponse.json({ success: true, status: 'pending' }, { headers: { 'Cache-Control': 'no-store' } })
   }
 

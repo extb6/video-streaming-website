@@ -11,5 +11,5 @@ export default async function UploadPage() {
   if (await isVideoAdmin(session.user.id)) redirect('/admin/upload')
   if (!(await isVideoPublisher(session.user.id))) redirect('/account/creator')
   const categories = await getVideoCategories()
-  return <div className="admin-page admin-upload-page"><div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>Upload a story</h1><p>Choose a format, add your footage, and prepare it for Frame.</p></div><span className="upload-storage-note">PRIVATE STORAGE · 50 MB MAX PER CLIP</span></div><UploadForm name={session.user.name} categories={categories} /></div>
+  return <div className="admin-page admin-upload-page"><div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>Upload a story</h1><p>Choose a format, add your footage, and prepare it for cursory.click.</p></div><span className="upload-storage-note">PRIVATE STORAGE · 50 MB MAX PER CLIP</span></div><UploadForm name={session.user.name} categories={categories} /></div>
 }

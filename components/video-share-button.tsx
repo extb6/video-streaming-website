@@ -11,7 +11,7 @@ const platforms: { id: SharePlatform; label: string }[] = [
   { id: 'whatsapp', label: 'WhatsApp' },
 ]
 
-export function VideoShareButton({ videoId, title = 'Frame — Stories worth watching' }: { videoId?: string; title?: string }) {
+export function VideoShareButton({ videoId, title = 'cursory.click — Stories worth watching' }: { videoId?: string; title?: string }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')

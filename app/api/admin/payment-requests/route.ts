@@ -3,7 +3,8 @@ import { and, desc, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
-import { authUsers, videoNotifications, videoPaymentRequests, videoSubscriptions } from '@/lib/admin-schema'
+import { authUsers, videoPaymentRequests, videoSubscriptions } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 
 export async function GET(request: Request) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -47,10 +48,9 @@ export async function PATCH(request: Request) {
       await tx.insert(videoSubscriptions).values({ userId: payment.userId, status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt })
         .onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt } })
     }
-    const periodText = payment.billingInterval === 'yearly' ? 'one year' : 'one month'
-    await tx.insert(videoNotifications).values({ id: randomUUID(), userId: payment.userId, title: status === 'approved' ? 'Premium payment verified' : 'Premium payment update', body: status === 'approved' ? `Your ${payment.planName} payment was verified and Premium is active for ${periodText}.` : `Your payment request was declined.${note ? ` ${note}` : ''}`, actionUrl: '/account/subscription', createdAt: verifiedAt })
-    return true
+    return { userId: payment.userId, planName: payment.planName, billingInterval: payment.billingInterval }
   })
   if (!result) return Response.json({ error: 'This payment request has already been reviewed.' }, { status: 409 })
+  await notifyUser(result.userId, status === 'approved' ? 'payment_approved' : 'payment_rejected', { plan: result.planName, period: result.billingInterval === 'yearly' ? 'one year' : 'one month', detail: note || 'Please contact support if you have questions.' }, '/account/subscription')
   return Response.json({ success: true })
 }

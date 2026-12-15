@@ -122,7 +122,7 @@ export function UploadForm({ name, categories }: { name: string; categories: str
     video: 'Uploading video',
     thumbnail: 'Creating cover image',
     'thumbnail-upload': 'Uploading cover image',
-    publishing: 'Publishing to Frame',
+    publishing: 'Publishing to cursory.click',
     complete: 'Batch published successfully',
   }
   const videoComplete = ['thumbnail', 'thumbnail-upload', 'publishing', 'complete'].includes(phase)

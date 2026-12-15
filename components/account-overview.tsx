@@ -34,7 +34,7 @@ export function AccountOverview() {
     {error && <p className="admin-alert" role="alert">{error.message}</p>}
     <section className="account-membership-panel">
       <span className="account-membership-icon"><Sparkles size={21} /></span>
-      <div className="account-membership-copy"><span className="section-kicker">MEMBERSHIP</span><h2>{isLoading ? 'Checking your plan…' : premium ? 'Frame Premium is active' : 'You’re on the free plan'}</h2><p>{premium ? `Ad-free viewing${data?.subscription.currentPeriodEnd ? ` through ${formatDate(data.subscription.currentPeriodEnd)}` : ''}.` : 'Upgrade to Premium for an uninterrupted, ad-free experience.'}</p></div>
+      <div className="account-membership-copy"><span className="section-kicker">MEMBERSHIP</span><h2>{isLoading ? 'Checking your plan…' : premium ? 'cursory.click Premium is active' : 'You’re on the free plan'}</h2><p>{premium ? `Ad-free viewing${data?.subscription.currentPeriodEnd ? ` through ${formatDate(data.subscription.currentPeriodEnd)}` : ''}.` : 'Upgrade to Premium for an uninterrupted, ad-free experience.'}</p></div>
       <Link className="admin-primary-link" href="/account/subscription">{premium ? 'Manage plan' : 'Explore Premium'} <ArrowRight size={16} /></Link>
     </section>
     <section className="admin-panel account-wallet-panel"><div className="account-wallet-balance"><span className="shortcut-icon"><Wallet size={18} /></span><div><span className="section-kicker">AVAILABLE BALANCE</span><strong>{new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' }).format((data?.balanceCents ?? 0) / 100)}</strong></div></div><Link className="admin-subtle-link" href="/account/subscription">Use balance for Premium <ArrowRight size={15} /></Link></section>

@@ -43,7 +43,7 @@ export const videoAds = pgTable('video_ads', {
 
 export const videoPaymentSettings = pgTable('video_payment_settings', {
   id: integer('id').primaryKey().default(1),
-  planName: varchar('plan_name', { length: 80 }).notNull().default('Frame Premium'),
+  planName: varchar('plan_name', { length: 80 }).notNull().default('cursory.click Premium'),
   currency: char('currency', { length: 3 }).notNull().default('USD'),
   priceCents: integer('price_cents').notNull().default(280),
   plans: jsonb('plans').$type<PremiumPlan[]>().notNull().default([
@@ -115,6 +115,19 @@ export const videoNotifications = pgTable('video_notifications', {
   actionUrl: text('action_url'),
   readAt: timestamp('read_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoNotificationTemplates = pgTable('video_notification_templates', {
+  eventKey: varchar('event_key', { length: 64 }).primaryKey(),
+  label: varchar('label', { length: 120 }).notNull(),
+  inAppEnabled: boolean('in_app_enabled').notNull().default(true),
+  emailEnabled: boolean('email_enabled').notNull().default(true),
+  titleTemplate: varchar('title_template', { length: 120 }).notNull(),
+  bodyTemplate: varchar('body_template', { length: 2000 }).notNull(),
+  emailSubjectTemplate: varchar('email_subject_template', { length: 200 }).notNull(),
+  emailBodyTemplate: text('email_body_template').notNull(),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const videoSiteSettings = pgTable('video_site_settings', {

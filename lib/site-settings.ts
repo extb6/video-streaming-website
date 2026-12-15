@@ -6,9 +6,9 @@ import { videoSiteSettings } from '@/lib/admin-schema'
 export type SiteSettings = { projectName: string; tagline: string; description: string; logoUrl: string | null; supportEmail: string | null; videosPerRow: number; videosPerPage: number }
 
 export const defaultSiteSettings = {
-  projectName: 'Frame',
+  projectName: 'cursory.click',
   tagline: 'Stories worth watching',
-  description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.',
+  description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.',
   logoUrl: null as string | null,
   supportEmail: null as string | null,
   videosPerRow: 2,

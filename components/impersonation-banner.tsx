@@ -22,7 +22,7 @@ export function ImpersonationBanner() {
   }
 
   return <div className="impersonation-banner" role="status">
-    <span>You are viewing Frame as another member.</span>
+    <span>You are viewing cursory.click as another member.</span>
     <button type="button" onClick={() => void stopImpersonating()} disabled={busy}>{busy ? 'Returning…' : 'Return to administrator'}</button>
     {error && <span className="sr-only" role="alert">{error}</span>}
   </div>

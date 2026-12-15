@@ -40,7 +40,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
   const isAdmin = viewerId ? await isVideoAdmin(viewerId) : false
   const subscription = viewerId ? await getSubscriptionState(viewerId) : null
   const hasPremium = isAdmin || subscription?.status === 'active'
-  if (video.premiumOnly && !hasPremium) return <main className="watch-page"><a className="back-link" href="/">← Back to discover</a><section className="premium-gate"><span className="section-kicker">PREMIUM VIDEO</span><h1>{video.title}</h1><p>This title is reserved for Frame Premium members.</p><Link className="admin-primary-link" href={viewerId ? '/account/subscription' : `/sign-in?redirectTo=${encodeURIComponent(`/watch/${video.id}`)}`}>{viewerId ? 'Explore Premium' : 'Sign in to continue'}</Link></section><div className="similar-categories"><h2>Explore more in {video.category}</h2><Link className="filter" href={`/?category=${encodeURIComponent(video.category)}#videos`}>{video.category}</Link></div></main>
+  if (video.premiumOnly && !hasPremium) return <main className="watch-page"><a className="back-link" href="/">← Back to discover</a><section className="premium-gate"><span className="section-kicker">PREMIUM VIDEO</span><h1>{video.title}</h1><p>This title is reserved for cursory.click Premium members.</p><Link className="admin-primary-link" href={viewerId ? '/account/subscription' : `/sign-in?redirectTo=${encodeURIComponent(`/watch/${video.id}`)}`}>{viewerId ? 'Explore Premium' : 'Sign in to continue'}</Link></section><div className="similar-categories"><h2>Explore more in {video.category}</h2><Link className="filter" href={`/?category=${encodeURIComponent(video.category)}#videos`}>{video.category}</Link></div></main>
 
   await db.update(videos).set({ viewCount: sql`${videos.viewCount} + 1` }).where(eq(videos.id, video.id))
   const [ad, history, related] = await Promise.all([
@@ -64,7 +64,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
     .map((item) => ({
       ...item,
       ...(reactionCounts.get(item.id) ?? { likes: 0, dislikes: 0 }),
-      publisherName: item.publisherName || 'Frame creator',
+      publisherName: item.publisherName || 'cursory.click creator',
       isVerifiedPublisher: Boolean(item.verifiedPublisherId || item.approvedPublisherId),
       commentCount: commentCounts.get(item.id) ?? 0,
       thumbnailUrl: item.thumbnailBlobPath ? `/api/videos/${item.id}/thumbnail` : null,
@@ -82,7 +82,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
         <div className="watch-details">
           <span className="section-kicker">{video.category}{video.isShort ? ' · SHORT' : ''}</span>
           <h1>{video.title}</h1>
-          <p className="watch-publisher">Published by <strong>{video.publisherName || 'Frame creator'}</strong>{(video.verifiedPublisherId || video.approvedPublisherId) && <BadgeCheck aria-label="Verified publisher" size={17} />}</p>
+          <p className="watch-publisher">Published by <strong>{video.publisherName || 'cursory.click creator'}</strong>{(video.verifiedPublisherId || video.approvedPublisherId) && <BadgeCheck aria-label="Verified publisher" size={17} />}</p>
           <p>{video.description}</p>
           <div className="watch-metadata"><span>{(video.viewCount + 1).toLocaleString()} views</span>{video.premiumOnly && <span className="video-premium-label"><LockKeyhole size={13} /> Premium</span>}</div>
         </div>

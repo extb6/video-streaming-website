@@ -47,6 +47,6 @@ export async function getPublishedVideos(): Promise<{ videos: Video[]; categorie
       getSiteSettings(),
     ])
     const [reactions, comments] = await Promise.all([getVideoReactionCounts(rows.map((row) => row.id)), getVideoCommentCounts(rows.map((row) => row.id))])
-    return { videos: rows.map((row) => ({ ...row, isVerifiedPublisher: Boolean(row.verifiedPublisherId || row.approvedPublisherId), publisherName: row.publisherName || 'Frame creator', commentCount: comments.get(row.id) ?? 0, ...(reactions.get(row.id) ?? { likes: 0, dislikes: 0 }), createdAt: row.createdAt.toISOString(), thumbnailUrl: row.thumbnailBlobPath ? `/api/videos/${row.id}/thumbnail` : null })), categories, available: true, settings }
+    return { videos: rows.map((row) => ({ ...row, isVerifiedPublisher: Boolean(row.verifiedPublisherId || row.approvedPublisherId), publisherName: row.publisherName || 'cursory.click creator', commentCount: comments.get(row.id) ?? 0, ...(reactions.get(row.id) ?? { likes: 0, dislikes: 0 }), createdAt: row.createdAt.toISOString(), thumbnailUrl: row.thumbnailBlobPath ? `/api/videos/${row.id}/thumbnail` : null })), categories, available: true, settings }
   } catch (error) { console.error('Could not load the video catalog', error); return { videos: [], categories: [], available: false, settings: defaultSiteSettings } }
 }

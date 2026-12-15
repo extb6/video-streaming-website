@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
   return <main className="legal-page">
-    <Link href="/" className="back-link">Back to Frame</Link>
+    <Link href="/" className="back-link">Back to cursory.click</Link>
     <header className="legal-page-heading">
       <span className="section-kicker">FRAME / POLICIES</span>
       <h1>{title}</h1>

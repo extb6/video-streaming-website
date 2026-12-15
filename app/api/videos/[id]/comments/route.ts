@@ -23,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     db.select({ id: videoComments.id, body: videoComments.body, author: authUsers.name, createdAt: videoComments.createdAt }).from(videoComments).leftJoin(authUsers, eq(videoComments.userId, authUsers.id)).where(eq(videoComments.videoId, id)).orderBy(desc(videoComments.createdAt)).limit(50),
     db.select({ value: count() }).from(videoComments).where(eq(videoComments.videoId, id)),
   ])
-  return Response.json({ comments: comments.map((comment) => ({ ...comment, author: comment.author || 'Frame member', createdAt: comment.createdAt.toISOString() })), commentCount: totals[0]?.value ?? 0, authenticated: Boolean(user) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  return Response.json({ comments: comments.map((comment) => ({ ...comment, author: comment.author || 'cursory.click member', createdAt: comment.createdAt.toISOString() })), commentCount: totals[0]?.value ?? 0, authenticated: Boolean(user) }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

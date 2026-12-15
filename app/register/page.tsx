@@ -15,8 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
     }
   } catch {
     return {
-      title: 'Create an account | Frame',
-      description: 'Create a member account to get started with Frame.',
+      title: 'Create an account | cursory.click',
+      description: 'Create a member account to get started with cursory.click.'
     }
   }
 }

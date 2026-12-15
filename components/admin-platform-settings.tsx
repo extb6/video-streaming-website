@@ -11,7 +11,7 @@ const fetchJson = async (url: string) => { const response = await fetch(url); if
 export function AdminPlatformSettings() {
   const { data: siteData, error: siteError, mutate: mutateSite } = useSWR<{ settings: SiteSettings | null }>('/api/admin/settings/site', fetchJson)
   const { data: smtpData, error: smtpError, mutate: mutateSmtp } = useSWR<{ settings: SmtpSettings }>('/api/admin/settings/email', fetchJson)
-  const [site, setSite] = useState<SiteSettings>({ projectName: 'Frame', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.', logoUrl: null, supportEmail: null, videosPerRow: 4, videosPerPage: 24 })
+  const [site, setSite] = useState<SiteSettings>({ projectName: 'cursory.click', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', logoUrl: null, supportEmail: null, videosPerRow: 4, videosPerPage: 24 })
   const [smtp, setSmtp] = useState({ host: '', port: '587', secure: false, username: '', password: '', fromName: '', fromEmail: '' })
   const [testEmail, setTestEmail] = useState('')
   const [busy, setBusy] = useState(false)

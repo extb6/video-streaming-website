@@ -12,9 +12,9 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const settings = await getSiteSettings()
-    return { title: `${settings.projectName} — ${settings.tagline}`, description: settings.description }
+    return { title: `${settings.projectName} — ${settings.tagline}`, description: settings.description, icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
   } catch {
-    return { title: 'Frame — stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.' }
+    return { title: 'cursory.click — stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
   }
 }
 
