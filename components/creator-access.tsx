@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { createClient } from '@supabase/supabase-js'
-import { BadgeCheck, FileCheck2, FileUp, LoaderCircle, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
+import { BadgeCheck, FileCheck2, FileUp, LoaderCircle, ShieldCheck, Wallet } from 'lucide-react'
 
 type CreatorStatus = {
   kyc: { status: string; reviewNote: string | null; updatedAt: string } | null
@@ -76,7 +77,7 @@ export function CreatorAccess() {
   const kycApproved = data?.kyc?.status === 'approved'
   const canSubmitKyc = !data?.kyc || data.kyc.status === 'rejected'
   return <div className="admin-page creator-access-page">
-    <div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>Publisher access</h1><p>Verify your identity first. Once approved, you can request permission to publish videos.</p></div></div>
+    <div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>Publisher access</h1><p>Verify your identity first. Once approved, you can request permission to publish videos.</p></div><Link className="admin-primary-link" href="/account/fund"><Wallet size={16} /> Fund account</Link></div>
     {message && <p className="admin-success" role="status">{message}</p>}{(error || formError) && <p className="admin-alert" role="alert">{formError || error?.message}</p>}
     {isLoading ? <p className="admin-loading">Loading verification status…</p> : <>
       <section className="admin-panel creator-status-panel" aria-labelledby="verification-status-heading">

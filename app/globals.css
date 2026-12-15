@@ -679,3 +679,41 @@ button { cursor:pointer; }
   .admin-metrics { grid-template-columns:1fr 1fr; }
   .admin-metric { min-width:0; }
 }
+
+.notification-dropdown { position:relative; flex:none; }
+.notification-dropdown > summary { list-style:none; cursor:pointer; }
+.notification-dropdown > summary::-webkit-details-marker { display:none; }
+.notification-dropdown-panel { position:absolute; top:calc(100% + 12px); right:-8px; z-index:40; display:flex; width:min(390px,calc(100vw - 28px)); max-height:min(560px,calc(100vh - 90px)); flex-direction:column; overflow:hidden; border:1px solid var(--border); border-radius:14px; background:var(--background); box-shadow:0 20px 56px color-mix(in srgb,var(--background) 28%,transparent); }
+.notification-dropdown-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px; border-bottom:1px solid var(--border); }
+.notification-dropdown-heading > div { display:flex; flex-direction:column; gap:3px; }
+.notification-dropdown-heading small,.notification-dropdown-item small { color:var(--muted-foreground); font-size:11px; }
+.notification-mark-all { display:inline-flex; align-items:center; gap:6px; padding:6px 8px; border:0; border-radius:6px; background:transparent; color:var(--foreground); font-size:11px; font-weight:700; }
+.notification-mark-all:hover { background:var(--muted); }
+.notification-dropdown-list { overflow:auto; }
+.notification-dropdown-item { display:flex; align-items:flex-start; gap:10px; padding:13px 15px; border-bottom:1px solid var(--border); }
+.notification-dropdown-item.unread { background:color-mix(in srgb,var(--primary) 6%,var(--background)); }
+.notification-dropdown-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:5px; }
+.notification-dropdown-copy p { display:-webkit-box; overflow:hidden; margin:0; color:var(--muted-foreground); font-size:12px; line-height:1.5; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:3; }
+.notification-dropdown-copy strong { font-size:13px; }
+.notification-dropdown-copy strong a:hover { color:var(--primary); }
+.notification-dropdown-empty { padding:22px 16px; margin:0; color:var(--muted-foreground); text-align:center; }
+.notification-dropdown-footer { padding:12px 16px; border-top:1px solid var(--border); color:var(--foreground); font-size:12px; font-weight:700; text-align:center; }
+.notification-dropdown-footer:hover { background:var(--muted); }
+.fund-balance-panel { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:22px; }
+.fund-balance-note { max-width:340px; color:var(--muted-foreground); font-size:12px; line-height:1.55; text-align:right; }
+.fund-instructions-panel .admin-panel-heading h2 { margin:4px 0; }
+.fund-request-form { max-width:600px; }
+.fund-request-list { display:flex; flex-direction:column; }
+.fund-request-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:16px 0; border-bottom:1px solid var(--border); }
+.fund-request-row:last-child { padding-bottom:0; border-bottom:0; }
+.fund-request-row > div { display:flex; min-width:0; flex-direction:column; gap:5px; }
+.fund-request-row small,.fund-request-row p { color:var(--muted-foreground); overflow-wrap:anywhere; }
+.fund-request-row p { margin:0; font-size:12px; }
+.admin-funding-review-page { max-width:1240px; margin:24px auto 0; }
+.admin-fund-requests { padding:22px; }
+@media(max-width:700px) {
+  .notification-dropdown-panel { position:fixed; top:70px; right:14px; width:min(390px,calc(100vw - 28px)); }
+  .fund-balance-panel { align-items:flex-start; flex-direction:column; padding:16px; }
+  .fund-balance-note { text-align:left; }
+  .admin-fund-requests { padding:15px; }
+}
