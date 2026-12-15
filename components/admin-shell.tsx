@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, BadgeCheck, Clapperboard, CreditCard, LayoutDashboard, Megaphone, Settings2, Upload, Users, Menu, X } from 'lucide-react'
+import { Activity, BadgeCheck, Bell, Clapperboard, CreditCard, Globe2, LayoutDashboard, Mail, Megaphone, Upload, Users, Tags, Building2, Menu, X } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
 import { useState } from 'react'
 
@@ -13,8 +13,15 @@ const navigation = [
   { href: '/admin/creators', label: 'Creator approvals', icon: BadgeCheck },
   { href: '/admin/ads', label: 'Ads', icon: Megaphone },
   { href: '/admin/payments', label: 'Payments', icon: CreditCard },
-  { href: '/admin/settings', label: 'Settings', icon: Settings2 },
   { href: '/admin/upload', label: 'Upload', icon: Upload },
+]
+
+const settingsNavigation = [
+  { href: '/admin/settings/site', label: 'Site & catalog', icon: Building2 },
+  { href: '/admin/settings/seo', label: 'SEO & sharing', icon: Globe2 },
+  { href: '/admin/settings/email', label: 'Email delivery', icon: Mail },
+  { href: '/admin/settings/notifications', label: 'Notifications', icon: Bell },
+  { href: '/admin/settings/categories', label: 'Categories', icon: Tags },
 ]
 
 export function AdminShell({ children, name, userId, projectName, logoUrl }: { children: React.ReactNode; name: string; userId: string; projectName: string; logoUrl: string | null }) {
@@ -32,6 +39,13 @@ export function AdminShell({ children, name, userId, projectName, logoUrl }: { c
           const active = href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
           return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>
         })}</nav>
+        <p className="admin-nav-label admin-settings-label">SETTINGS</p>
+        <nav className="admin-nav admin-settings-nav" aria-label="Settings">
+          {settingsNavigation.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`)
+            return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>
+          })}
+        </nav>
         <div className="admin-sidebar-footer"><span className="status-dot" />Connected to {projectName}</div>
       </aside>
       <main className="admin-main">{children}</main>
