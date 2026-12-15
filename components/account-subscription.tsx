@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { Check, Clock3, ExternalLink, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
@@ -7,7 +8,7 @@ import type { PremiumPlan } from '@/lib/admin-schema'
 import { DEFAULT_PREMIUM_PLANS, getPlanPriceCents } from '@/lib/premium-plans'
 
 type SubscriptionResponse = {
-  settings: { planName: string; currency: string; plans: PremiumPlan[]; paymentInstructions: string; paymentUrl: string | null; supportEmail: string | null } | null
+  settings: { planName: string; currency: string; plans: PremiumPlan[]; paymentInstructions: string; paymentUrl: string | null; supportEmail: string | null; bankDepositEnabled: boolean; cryptoDepositEnabled: boolean } | null
   subscription: { status: string; currentPeriodEnd: string | null }
   balanceCents: number
   requests: { id: string; amountCents: number; currency: string; planName: string; billingInterval: 'monthly' | 'yearly'; paymentReference: string; status: string; reviewNote: string | null; createdAt: string }[]
@@ -76,8 +77,8 @@ export function AccountSubscription() {
       </>}
     </section>
     {!active && <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Activate Premium</h2><p>Pay from your wallet for instant activation, or submit a payment reference for review.</p></div><Clock3 size={18} /></div>
-      <div className="wallet-purchase-panel"><div><span className="section-kicker">WALLET BALANCE</span><strong>{formatMoney(data?.balanceCents ?? 0, settings?.currency ?? 'USD')}</strong></div><button className="admin-primary-button" type="button" disabled={busy || !settings || (data?.balanceCents ?? 0) < amountCents} onClick={() => void purchaseWithWallet()}><Wallet size={16} />{(data?.balanceCents ?? 0) >= amountCents ? `Buy ${selectedPlan.name}` : 'Add balance to continue'}</button></div>
-      {!settings?.paymentInstructions ? <p className="admin-alert">Payment instructions are not available yet. Please check back later{settings?.supportEmail ? ` or contact ${settings.supportEmail}` : ''}.</p> : <>
+      <div className="wallet-purchase-panel"><div><span className="section-kicker">WALLET BALANCE</span><strong>{formatMoney(data?.balanceCents ?? 0, settings?.currency ?? 'USD')}</strong></div>{!data || !settings ? <button className="admin-primary-button" type="button" disabled><Wallet size={16} />Loading balance…</button> : data.balanceCents >= amountCents ? <button className="admin-primary-button" type="button" disabled={busy} onClick={() => void purchaseWithWallet()}><Wallet size={16} />Buy {selectedPlan.name}</button> : <Link className="admin-primary-link" href="/account/fund"><Wallet size={16} />Add balance to continue</Link>}</div>
+      {!settings?.bankDepositEnabled ? <div className="payment-instructions"><p>Manual bank payments for Premium are disabled. Add funds to your wallet using an enabled deposit method, then activate your plan from your balance.</p><Link className="admin-subtle-link" href="/account/fund">Go to wallet funding <ExternalLink size={15} /></Link></div> : !settings.paymentInstructions ? <p className="admin-alert">Payment instructions are not available yet. Please check back later{settings.supportEmail ? ` or contact ${settings.supportEmail}` : ''}.</p> : <>
         <div className="payment-instructions">{settings.paymentInstructions}</div>
         {settings.paymentUrl && <a className="admin-subtle-link payment-external-link" href={settings.paymentUrl} target="_blank" rel="noopener noreferrer">Open payment page <ExternalLink size={15} /></a>}
         {settings.supportEmail && <p className="admin-footnote">Need help? <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a></p>}

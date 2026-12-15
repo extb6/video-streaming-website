@@ -11,7 +11,8 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { isUserSuspended, isVideoAdmin } from '@/lib/access'
 import { authUsers, videoAdmins, videoPublishers, videoWatchHistory } from '@/lib/admin-schema'
-import { getActiveVideoAd, getSubscriptionState } from '@/lib/monetization'
+import { getActiveVideoAd, getPaymentSettings, getSubscriptionState } from '@/lib/monetization'
+import { PremiumVideoGate } from '@/components/premium-video-gate'
 import { getVideoCommentCounts, getVideoReactionCounts, videos } from '@/lib/videos'
 
 export default async function WatchPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,7 +43,10 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
   const isAdmin = viewerId ? await isVideoAdmin(viewerId) : false
   const subscription = viewerId ? await getSubscriptionState(viewerId) : null
   const hasPremium = isAdmin || subscription?.status === 'active'
-  if (video.premiumOnly && !hasPremium) return <main className="watch-page"><a className="back-link" href="/">← Back to discover</a><section className="premium-gate"><span className="section-kicker">PREMIUM VIDEO</span><h1>{video.title}</h1><p>This title is reserved for cursory.click Premium members.</p><Link className="admin-primary-link" href={viewerId ? '/account/subscription' : `/sign-in?redirectTo=${encodeURIComponent(`/watch/${video.id}`)}`}>{viewerId ? 'Explore Premium' : 'Sign in to continue'}</Link></section><div className="similar-categories"><h2>Explore more in {video.category}</h2><Link className="filter" href={`/?category=${encodeURIComponent(video.category)}#videos`}>{video.category}</Link></div></main>
+  if (video.premiumOnly && !hasPremium) {
+    const settings = await getPaymentSettings()
+    return <main className="watch-page"><PremiumVideoGate title={video.title} watchUrl={`/watch/${video.id}`} signedIn={Boolean(viewerId)} currency={settings.currency.trim()} plans={settings.plans} /><div className="similar-categories"><h2>Explore more in {video.category}</h2><Link className="filter" href={`/?category=${encodeURIComponent(video.category)}#videos`}>{video.category}</Link></div></main>
+  }
 
   await db.update(videos).set({ viewCount: sql`${videos.viewCount} + 1` }).where(eq(videos.id, video.id))
   const [ad, history, related] = await Promise.all([

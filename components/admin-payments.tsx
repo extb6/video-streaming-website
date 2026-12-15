@@ -6,7 +6,7 @@ import { Check, CreditCard, X } from 'lucide-react'
 import type { PremiumPlan } from '@/lib/admin-schema'
 import { DEFAULT_PREMIUM_PLANS } from '@/lib/premium-plans'
 
-type Settings = { planName: string; currency: string; priceCents: number; plans: PremiumPlan[]; paymentInstructions: string; paymentUrl: string | null; supportEmail: string | null; updatedAt: string }
+type Settings = { planName: string; currency: string; priceCents: number; plans: PremiumPlan[]; paymentInstructions: string; paymentUrl: string | null; supportEmail: string | null; bankDepositEnabled: boolean; cryptoDepositEnabled: boolean; cryptoPayCurrency: string; updatedAt: string }
 type PaymentRequest = { id: string; userId: string; name: string | null; email: string | null; amountCents: number; currency: string; planName: string; billingInterval: 'monthly' | 'yearly'; paymentReference: string; status: 'pending' | 'approved' | 'rejected'; reviewNote: string | null; createdAt: string }
 type SettingsResponse = { settings: Settings }
 type RequestsResponse = { requests: PaymentRequest[] }
@@ -23,6 +23,9 @@ export function AdminPayments() {
   const [instructions, setInstructions] = useState('')
   const [paymentUrl, setPaymentUrl] = useState('')
   const [supportEmail, setSupportEmail] = useState('')
+  const [bankEnabled, setBankEnabled] = useState(true)
+  const [cryptoEnabled, setCryptoEnabled] = useState(false)
+  const [cryptoCurrency, setCryptoCurrency] = useState('usdttrc20')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -31,7 +34,7 @@ export function AdminPayments() {
   useEffect(() => {
     const settings = settingsData?.settings
     if (!settings) return
-    setPlans(settings.plans); setCurrency(settings.currency.trim()); setInstructions(settings.paymentInstructions); setPaymentUrl(settings.paymentUrl ?? ''); setSupportEmail(settings.supportEmail ?? '')
+    setPlans(settings.plans); setCurrency(settings.currency.trim()); setInstructions(settings.paymentInstructions); setPaymentUrl(settings.paymentUrl ?? ''); setSupportEmail(settings.supportEmail ?? ''); setBankEnabled(settings.bankDepositEnabled); setCryptoEnabled(settings.cryptoDepositEnabled); setCryptoCurrency(settings.cryptoPayCurrency)
   }, [settingsData?.settings])
 
   function updatePlan(id: string, key: 'name' | 'monthlyPriceCents' | 'yearlyDiscountCents', value: string) {
@@ -41,7 +44,7 @@ export function AdminPayments() {
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(''); setFormError('')
     try {
-      const response = await fetch('/api/admin/payment-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plans, currency, paymentInstructions: instructions, paymentUrl, supportEmail }) })
+      const response = await fetch('/api/admin/payment-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plans, currency, paymentInstructions: instructions, paymentUrl, supportEmail, bankDepositEnabled: bankEnabled, cryptoDepositEnabled: cryptoEnabled, cryptoPayCurrency: cryptoCurrency }) })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || 'Could not save payment settings.')
       await mutateSettings(); setMessage('Premium tiers and payment settings saved.')
@@ -72,7 +75,10 @@ export function AdminPayments() {
           <p className="premium-plan-admin-total">Annual total <strong>{formatMoney(plan.monthlyPriceCents * 12 - plan.yearlyDiscountCents, currency || 'USD')}</strong></p>
         </fieldset>)}</div>
         <div className="admin-form-grid"><label>Currency<input value={currency} onChange={(event) => setCurrency(event.target.value.toUpperCase())} minLength={3} maxLength={3} pattern="[A-Za-z]{3}" autoCapitalize="characters" required /></label><label>Support email<input value={supportEmail} onChange={(event) => setSupportEmail(event.target.value)} type="email" maxLength={254} /></label></div>
-        <label>Payment instructions<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={5000} rows={5} placeholder="Add bank transfer, wallet, or other manual payment steps. Never include secret credentials." /></label>
+        <fieldset className="premium-plan-admin-card"><legend>Wallet deposit options</legend><div className="admin-form-grid"><label className="deposit-method-toggle"><span>Bank transfer</span><input type="checkbox" checked={bankEnabled} onChange={(event) => setBankEnabled(event.target.checked)} /></label><label className="deposit-method-toggle"><span>Crypto via NOWPayments</span><input type="checkbox" checked={cryptoEnabled} onChange={(event) => setCryptoEnabled(event.target.checked)} /></label></div>
+          {cryptoEnabled && <label>Crypto asset and network code<input value={cryptoCurrency} onChange={(event) => setCryptoCurrency(event.target.value.toLowerCase())} minLength={2} maxLength={32} pattern="[a-zA-Z0-9]{2,32}" required /><small>Use a NOWPayments pay_currency code, for example usdttrc20. The provider creates and hosts the payment invoice.</small></label>}
+        </fieldset>
+        <label>Bank deposit instructions<textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} maxLength={5000} rows={5} placeholder="Add transfer details and instructions. Never include secret credentials." /></label>
         <label>Payment page URL<input value={paymentUrl} onChange={(event) => setPaymentUrl(event.target.value)} type="url" placeholder="Optional HTTPS payment page" /></label>
         <button className="admin-primary-button" disabled={busy}>Save tier and payment settings</button>
       </form>

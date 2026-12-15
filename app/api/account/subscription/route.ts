@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     db.select({ balanceCents: videoWallets.balanceCents }).from(videoWallets).where(eq(videoWallets.userId, user.id)).limit(1),
   ])
   return Response.json({
-    settings: { planName: settings.planName, currency: settings.currency, plans: settings.plans, paymentInstructions: settings.paymentInstructions, paymentUrl: settings.paymentUrl, supportEmail: settings.supportEmail },
+    settings: { planName: settings.planName, currency: settings.currency, plans: settings.plans, paymentInstructions: settings.paymentInstructions, paymentUrl: settings.paymentUrl, supportEmail: settings.supportEmail, bankDepositEnabled: settings.bankDepositEnabled, cryptoDepositEnabled: settings.cryptoDepositEnabled },
     subscription,
     balanceCents: wallets[0]?.balanceCents ?? 0,
     requests: requests.map((item) => ({ ...item, createdAt: item.createdAt.toISOString() })),
@@ -67,6 +67,7 @@ export async function POST(request: Request) {
     return Response.json({ success: true, balanceCents: result.balanceCents }, { status: 201 })
   }
 
+  if (!settings.bankDepositEnabled) return Response.json({ error: 'Manual bank payments are currently unavailable. Add wallet funds using an enabled deposit method instead.' }, { status: 409 })
   if (!settings.paymentInstructions.trim()) return Response.json({ error: 'Payment instructions are not configured yet.' }, { status: 503 })
   const result = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
