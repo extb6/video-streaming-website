@@ -10,6 +10,7 @@ type Overview = {
   subscription: { status: string; currentPeriodEnd: string | null }
   kycStatus: string | null
   balanceCents: number
+  currency: string
   recentHistory: { videoId: string; title: string; category: string; lastPositionSeconds: number; watchedAt: string }[]
 }
 
@@ -39,7 +40,7 @@ export function AccountOverview() {
       <div className="account-membership-copy"><span className="section-kicker">MEMBERSHIP</span><h2>{isLoading ? 'Checking your plan…' : premium ? 'cursory.click Premium is active' : 'You’re on the free plan'}</h2><p>{premium ? `Ad-free viewing${data?.subscription.currentPeriodEnd ? ` through ${formatDate(data.subscription.currentPeriodEnd)}` : ''}.` : 'Upgrade to Premium for an uninterrupted, ad-free experience.'}</p></div>
       <Link className="admin-primary-link" href="/account/subscription">{premium ? 'Manage plan' : 'Explore Premium'} <ArrowRight size={16} /></Link>
     </section>
-    <section className="admin-panel account-wallet-panel"><div className="account-wallet-balance"><span className="shortcut-icon"><Wallet size={18} /></span><div><span className="section-kicker">AVAILABLE BALANCE</span><strong>{new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' }).format((data?.balanceCents ?? 0) / 100)}</strong></div></div><Link className="admin-subtle-link" href="/account/subscription">Use balance for Premium <ArrowRight size={15} /></Link></section>
+    <section className="admin-panel account-wallet-panel"><div className="account-wallet-balance"><span className="shortcut-icon"><Wallet size={18} /></span><div><span className="section-kicker">AVAILABLE BALANCE</span><strong>{new Intl.NumberFormat('en', { style: 'currency', currency: data?.currency ?? 'USD' }).format((data?.balanceCents ?? 0) / 100)}</strong></div></div><Link className="admin-subtle-link" href="/account/subscription">Use balance for Premium <ArrowRight size={15} /></Link></section>
     <AccountNotifications />
     <section className="admin-panel">
       <div className="admin-panel-heading"><div><h2>Pick up where you left off</h2><p>Your latest watched titles are saved to this account.</p></div><Link className="admin-subtle-link" href="/account/history">Full history <ArrowRight size={15} /></Link></div>
