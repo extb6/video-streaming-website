@@ -12,7 +12,7 @@ export const auth = betterAuth({
   databaseHooks: { user: { create: { after: async (user) => { await notifyUser(user.id, 'account_created', {}) } } } },
   trustedOrigins: [
     ...(process.env.NODE_ENV === 'development' ? ['http://localhost:3000', ...[process.env.V0_RUNTIME_URL, process.env.V0_DEV_APP_URL, process.env.V0_BUILD_URL, process.env.V0_SANDBOX_URL].filter((value): value is string => Boolean(value))] : []),
-    ...(process.env.NODE_ENV === 'production' ? [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter((value): value is string => Boolean(value)).map((value) => `https://${value}`) : []),
+    ...(process.env.NODE_ENV === 'production' ? ['https://cursory.click', process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].filter((value): value is string => Boolean(value)).map((value) => value.startsWith('https://') ? value : `https://${value}`) : []),
   ],
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
   plugins: [
