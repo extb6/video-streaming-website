@@ -11,6 +11,7 @@ import { VideoActions } from '@/components/video-actions'
 import { SocialFooter } from '@/components/social-footer'
 import { AnnouncementFeed } from '@/components/announcement-feed'
 import { UserAvatar } from '@/components/user-avatar'
+import { NotificationDropdown } from '@/components/notification-dropdown'
 import type { Announcement } from '@/lib/announcement-types'
 
 function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
@@ -102,7 +103,6 @@ function VideoCard({ video }: { video: Video }) {
 type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
 
 export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialAnnouncements, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, viewerImageUrl, publishedVideoId, shortsOnly = false }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialAnnouncements: Announcement[]; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; viewerImageUrl: string | null; publishedVideoId?: string; shortsOnly?: boolean }) {
-  const { data: notificationData } = useSWR<{ unreadCount: number }>(isAuthenticated ? '/api/account/notifications' : null, async (url: string) => { const response = await fetch(url); if (!response.ok) throw new Error('Could not load notifications.'); return response.json() }, { refreshInterval: 30000 })
   const { data } = useSWR<{ videos: Video[]; categories: string[]; available: boolean; ad: VideoAdData | null; settings: CatalogSettings }>('/api/videos', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Catalog unavailable')
@@ -133,9 +133,8 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
       <div className="topbar-brand"><Brand name={settings.projectName} logoUrl={settings.logoUrl} /></div>
       <label className="search"><span className="sr-only">Search videos</span><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Search films, creators, and more" /><span className="search-icon"><Search size={20} /></span></label>
       <div className="topbar-actions">
-        {isAuthenticated && <a className="icon-button notification-nav-button" href="/account#notifications" aria-label={`Notifications${notificationData?.unreadCount ? `, ${notificationData.unreadCount} unread` : ''}`} title="Notifications"><Bell size={20} aria-hidden="true" />{Boolean(notificationData?.unreadCount) && <span className="notification-nav-count">{notificationData!.unreadCount > 99 ? '99+' : notificationData!.unreadCount}</span>}</a>}
+        {isAuthenticated && <NotificationDropdown />}
         <button className="icon-button menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
-        {isAdmin && <a className="upload-button topbar-create-button" href="/admin/upload" aria-label="Upload a video"><Upload size={18} /><span>Create</span></a>}
         {isAuthenticated ? <details className="profile-menu"><summary className="profile-trigger" aria-label="Open profile menu"><UserAvatar imageUrl={viewerImageUrl} name={viewerName || viewerEmail || 'Viewer'} className="profile-avatar" /><span className="profile-trigger-copy"><strong>{viewerName || 'Your profile'}</strong><small>{isAdmin ? 'Studio account' : 'Member account'}</small></span><ChevronDown size={16} /></summary><div className="profile-dropdown"><div className="profile-dropdown-intro"><strong>{viewerName || 'Member'}</strong><span>{viewerEmail}</span></div><a href="/account"><UserRound size={16} /> Your account</a><a href="/account#notifications"><Bell size={16} /> Notifications</a>{isAdmin && <a href="/admin"><Sparkles size={16} /> Studio dashboard</a>}<SignOutButton className="profile-signout" /></div></details> : null}
       </div>
     </header>
@@ -153,7 +152,7 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
       <section className="browse-section" id="videos" aria-label="Videos">
         <VideoAd ad={ad} />
-        {visibleVideos.length ? <div className="video-grid" style={gridStyle}>{visibleVideos.map((video) => <VideoCard key={video.id} video={video} />)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (shortsOnly ? 'No Shorts yet' : (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here')) : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (shortsOnly ? 'Vertical quick stories will show up here as they are published.' : (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.')) : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
+        {visibleVideos.length ? <div className={`video-grid${shortsOnly ? ' shorts-grid' : ''}`} style={gridStyle}>{visibleVideos.map((video) => <VideoCard key={video.id} video={video} />)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (shortsOnly ? 'No Shorts yet' : (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here')) : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (shortsOnly ? 'Vertical quick stories will show up here as they are published.' : (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.')) : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
         {visibleVideos.length < catalogVideos.length && <div className="catalog-more-wrap"><button className="admin-secondary-button" type="button" onClick={() => setPage((value) => value + 1)}>Show more videos</button></div>}
       </section>
     </main>

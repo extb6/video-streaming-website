@@ -30,7 +30,7 @@ export function AccountOverview() {
   const { data, error, isLoading } = useSWR('/api/account/overview', fetcher)
   const premium = data?.subscription.status === 'active'
   return <div className="admin-page">
-    <div className="admin-page-heading"><div><span className="section-kicker">YOUR FRAME</span><h1>Welcome{data?.user.name ? `, ${data.user.name.split(' ')[0]}` : ' back'}</h1><p>Your viewing activity and membership, all in one place.</p></div><Link className="admin-primary-link" href="/">Browse videos <ArrowRight size={16} /></Link></div>
+    <div className="admin-page-heading"><div><span className="section-kicker">YOUR CURSORY ACCOUNT</span><h1>Welcome{data?.user.name ? `, ${data.user.name.split(' ')[0]}` : ' back'}</h1><p>Your viewing activity and membership, all in one place.</p></div><Link className="admin-primary-link" href="/">Browse videos <ArrowRight size={16} /></Link></div>
     {error && <p className="admin-alert" role="alert">{error.message}</p>}
     <section className="account-membership-panel">
       <span className="account-membership-icon"><Sparkles size={21} /></span>

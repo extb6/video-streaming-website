@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, BadgeCheck, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X } from 'lucide-react'
+import { Activity, BadgeCheck, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X, Wallet } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
 import { AnnouncementFeed } from '@/components/announcement-feed'
 import { UserAvatar } from '@/components/user-avatar'
@@ -14,6 +14,7 @@ const navigation = [
   { href: '/account', label: 'Overview', icon: LayoutDashboard },
   { href: '/account/history', label: 'Watch history', icon: Clock3 },
   { href: '/account/subscription', label: 'Subscription', icon: CreditCard },
+  { href: '/account/fund', label: 'Fund account', icon: Wallet },
   { href: '/account/settings', label: 'Account settings', icon: Settings2 },
   { href: '/account/creator', label: 'Publisher access', icon: BadgeCheck },
 ]
@@ -28,7 +29,7 @@ export function AccountShell({ children, name, email, imageUrl, announcements, p
     </header>
     <div className="admin-workspace">
       <aside className={`admin-sidebar${menuOpen ? ' dashboard-nav-open' : ''}`} aria-label="Account navigation">
-        <p className="admin-nav-label">YOUR FRAME</p>
+        <p className="admin-nav-label">YOUR CURSORY ACCOUNT</p>
         <nav className="admin-nav">{navigation.map(({ href, label, icon: Icon }) => {
           const active = href === '/account' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
           return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>

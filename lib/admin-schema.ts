@@ -59,6 +59,19 @@ export const videoPaymentSettings = pgTable('video_payment_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const videoFundRequests = pgTable('video_fund_requests', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  amountCents: integer('amount_cents').notNull(),
+  currency: char('currency', { length: 3 }).notNull(),
+  paymentReference: varchar('payment_reference', { length: 200 }).notNull(),
+  status: text('status').notNull().default('pending'),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  reviewNote: varchar('review_note', { length: 500 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const videoPaymentRequests = pgTable('video_payment_requests', {
   id: text('id').primaryKey(),
   userId: text('user_id').notNull(),
@@ -137,7 +150,7 @@ export const videoSiteSettings = pgTable('video_site_settings', {
   description: varchar('description', { length: 500 }).notNull(),
   logoUrl: text('logo_url'),
   supportEmail: varchar('support_email', { length: 254 }),
-  videosPerRow: integer('videos_per_row').notNull().default(4),
+  videosPerRow: integer('videos_per_row').notNull().default(2),
   videosPerPage: integer('videos_per_page').notNull().default(24),
   seoTitle: varchar('seo_title', { length: 70 }).notNull().default('cursory.click — Stories worth watching'),
   seoDescription: varchar('seo_description', { length: 300 }).notNull().default('Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.'),
