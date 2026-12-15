@@ -28,7 +28,7 @@ export function AccountShell({ children, name, email, imageUrl, announcements, p
     </header>
     <div className="admin-workspace">
       <aside className={`admin-sidebar${menuOpen ? ' dashboard-nav-open' : ''}`} aria-label="Account navigation">
-        <p className="admin-nav-label">YOUR FRAME</p>
+        <p className="admin-nav-label">YOUR CURSORY ACCOUNT</p>
         <nav className="admin-nav">{navigation.map(({ href, label, icon: Icon }) => {
           const active = href === '/account' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
           return <Link key={href} href={href} className={`admin-nav-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={() => setMenuOpen(false)}><Icon size={18} /><span>{label}</span></Link>

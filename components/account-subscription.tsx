@@ -56,7 +56,7 @@ export function AccountSubscription() {
   const settings = data?.settings
   const active = data?.subscription.status === 'active'
   return <div className="admin-page">
-    <div className="admin-page-heading"><div><span className="section-kicker">YOUR FRAME</span><h1>Membership</h1><p>Choose a Premium tier and review your payment requests.</p></div></div>
+    <div className="admin-page-heading"><div><span className="section-kicker">YOUR CURSORY ACCOUNT</span><h1>Membership</h1><p>Choose a Premium tier and review your payment requests.</p></div></div>
     {error && <p className="admin-alert" role="alert">{error.message}</p>}{message && <p className="admin-success" role="status">{message}</p>}{formError && <p className="admin-alert" role="alert">{formError}</p>}
     <section className="subscription-hero">
       <div className="subscription-hero-top"><span className="account-membership-icon"><Sparkles size={21} /></span><span className={`status-pill${active ? ' published' : ''}`}>{active ? 'Active' : data?.subscription.status === 'expired' ? 'Expired' : 'Free plan'}</span></div>

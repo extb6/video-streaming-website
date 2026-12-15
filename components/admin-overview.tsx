@@ -33,7 +33,7 @@ export function AdminOverview() {
   ]
 
   return <div className="admin-page">
-    <div className="admin-page-heading"><div><span className="section-kicker">FRAME STUDIO</span><h1>Overview</h1><p>Your catalog and community at a glance.</p></div><Link className="admin-primary-link" href="/admin/upload">Upload a video <ArrowRight size={16} /></Link></div>
+    <div className="admin-page-heading"><div><span className="section-kicker">CURSORY STUDIO</span><h1>Overview</h1><p>Your catalog and community at a glance.</p></div><Link className="admin-primary-link" href="/admin/upload">Upload a video <ArrowRight size={16} /></Link></div>
     {error && <p className="admin-alert" role="alert">{error.message}</p>}
     <section className="admin-metrics" aria-label="Platform metrics">{cards.map(({ label, value, icon: Icon }) => <article className="admin-metric" key={label}><div className="admin-metric-top"><span>{label}</span><Icon size={18} aria-hidden="true" /></div><strong className="font-mono tabular-nums">{isLoading ? '—' : (value ?? 0).toLocaleString()}</strong></article>)}</section>
     <section className="admin-panel">
