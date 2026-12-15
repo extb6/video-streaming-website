@@ -85,11 +85,10 @@ function VideoCard({ video }: { video: Video }) {
         <span className="video-play"><Play size={22} fill="currentColor" /></span>
       </div>
       <div className="video-card-body">
-        <span className="video-avatar" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
-        <div>
-          <h2>{video.title}</h2>
+        <h2>{video.title}</h2>
+        <div className="video-card-subline">
           <p className="video-publisher">{video.publisherName}{video.isVerifiedPublisher && <BadgeCheck size={15} aria-label="Verified publisher" />}</p>
-          <p>{video.category} · {formatViewCount(video.viewCount)} views · {formatPublishedDate(video.createdAt)}</p>
+          <p className="video-card-metadata">{video.category} · {formatViewCount(video.viewCount)} views · {formatPublishedDate(video.createdAt)}</p>
         </div>
       </div>
     </a>
