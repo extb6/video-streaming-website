@@ -2,6 +2,7 @@ import 'server-only'
 import { and, desc, eq, gte, isNull, lte, or } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { videoAds, videoPaymentSettings, videoSubscriptions } from '@/lib/admin-schema'
+import { DEFAULT_PREMIUM_PLANS } from '@/lib/premium-plans'
 
 export type SubscriptionState = {
   status: 'free' | 'active' | 'expired' | 'canceled'
@@ -48,9 +49,10 @@ export async function getPaymentSettings() {
   const [settings] = await db.select().from(videoPaymentSettings).where(eq(videoPaymentSettings.id, 1)).limit(1)
   return settings ?? {
     id: 1,
-    planName: 'Frame Premium',
+    planName: DEFAULT_PREMIUM_PLANS[0].name,
     currency: 'USD',
-    priceCents: 999,
+    priceCents: DEFAULT_PREMIUM_PLANS[0].monthlyPriceCents,
+    plans: DEFAULT_PREMIUM_PLANS,
     paymentInstructions: '',
     paymentUrl: null,
     supportEmail: null,

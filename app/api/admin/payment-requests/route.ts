@@ -14,6 +14,8 @@ export async function GET(request: Request) {
     email: authUsers.email,
     amountCents: videoPaymentRequests.amountCents,
     currency: videoPaymentRequests.currency,
+    planName: videoPaymentRequests.planName,
+    billingInterval: videoPaymentRequests.billingInterval,
     paymentReference: videoPaymentRequests.paymentReference,
     status: videoPaymentRequests.status,
     reviewNote: videoPaymentRequests.reviewNote,
@@ -37,15 +39,16 @@ export async function PATCH(request: Request) {
     const verifiedAt = new Date()
     const [payment] = await tx.update(videoPaymentRequests).set({ status, verifiedBy: reviewer.id, verifiedAt, reviewNote: note || null })
       .where(and(eq(videoPaymentRequests.id, id), eq(videoPaymentRequests.status, 'pending')))
-      .returning({ id: videoPaymentRequests.id, userId: videoPaymentRequests.userId })
+      .returning({ id: videoPaymentRequests.id, userId: videoPaymentRequests.userId, planName: videoPaymentRequests.planName, billingInterval: videoPaymentRequests.billingInterval })
     if (!payment) return false
     if (status === 'approved') {
       const periodEnd = new Date(verifiedAt)
-      periodEnd.setUTCMonth(periodEnd.getUTCMonth() + 1)
+      periodEnd.setUTCMonth(periodEnd.getUTCMonth() + (payment.billingInterval === 'yearly' ? 12 : 1))
       await tx.insert(videoSubscriptions).values({ userId: payment.userId, status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt })
         .onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt } })
     }
-    await tx.insert(videoNotifications).values({ id: randomUUID(), userId: payment.userId, title: status === 'approved' ? 'Premium payment verified' : 'Premium payment update', body: status === 'approved' ? 'Your payment was verified and Premium is active for one month.' : `Your payment request was declined.${note ? ` ${note}` : ''}`, actionUrl: '/account/subscription', createdAt: verifiedAt })
+    const periodText = payment.billingInterval === 'yearly' ? 'one year' : 'one month'
+    await tx.insert(videoNotifications).values({ id: randomUUID(), userId: payment.userId, title: status === 'approved' ? 'Premium payment verified' : 'Premium payment update', body: status === 'approved' ? `Your ${payment.planName} payment was verified and Premium is active for ${periodText}.` : `Your payment request was declined.${note ? ` ${note}` : ''}`, actionUrl: '/account/subscription', createdAt: verifiedAt })
     return true
   })
   if (!result) return Response.json({ error: 'This payment request has already been reviewed.' }, { status: 409 })

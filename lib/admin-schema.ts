@@ -1,4 +1,6 @@
-import { boolean, char, integer, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { boolean, char, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+
+export type PremiumPlan = { id: string; name: string; monthlyPriceCents: number; yearlyDiscountCents: number }
 
 export const authUsers = pgTable('user', {
   id: text('id').primaryKey(),
@@ -43,7 +45,13 @@ export const videoPaymentSettings = pgTable('video_payment_settings', {
   id: integer('id').primaryKey().default(1),
   planName: varchar('plan_name', { length: 80 }).notNull().default('Frame Premium'),
   currency: char('currency', { length: 3 }).notNull().default('USD'),
-  priceCents: integer('price_cents').notNull().default(999),
+  priceCents: integer('price_cents').notNull().default(280),
+  plans: jsonb('plans').$type<PremiumPlan[]>().notNull().default([
+    { id: 'starter', name: 'Starter', monthlyPriceCents: 280, yearlyDiscountCents: 600 },
+    { id: 'creator', name: 'Creator', monthlyPriceCents: 1189, yearlyDiscountCents: 2000 },
+    { id: 'pro', name: 'Pro', monthlyPriceCents: 2499, yearlyDiscountCents: 4800 },
+    { id: 'studio', name: 'Studio', monthlyPriceCents: 4999, yearlyDiscountCents: 12000 },
+  ]),
   paymentInstructions: text('payment_instructions').notNull().default(''),
   paymentUrl: text('payment_url'),
   supportEmail: varchar('support_email', { length: 254 }),
@@ -56,6 +64,8 @@ export const videoPaymentRequests = pgTable('video_payment_requests', {
   userId: text('user_id').notNull(),
   amountCents: integer('amount_cents').notNull(),
   currency: char('currency', { length: 3 }).notNull(),
+  planName: varchar('plan_name', { length: 80 }).notNull().default('Starter'),
+  billingInterval: varchar('billing_interval', { length: 10 }).notNull().default('monthly'),
   paymentReference: varchar('payment_reference', { length: 200 }).notNull(),
   status: text('status').notNull().default('pending'),
   verifiedBy: text('verified_by'),
