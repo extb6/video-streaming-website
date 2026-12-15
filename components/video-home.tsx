@@ -143,7 +143,6 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
       {publishedVideo && <div className="publish-success" role="status"><strong>Published successfully</strong><span>{publishedVideo.title} is now live on {settings.projectName}.</span><a href={`/watch/${publishedVideo.id}`}>Watch video</a></div>}
-      <div className="browse-heading"><div><span className="section-kicker">{shortsOnly ? 'QUICK STORIES' : 'CURATED FOR YOUR NEXT WATCH'}</span><h2>{shortsOnly ? 'Shorts' : 'Stories worth watching'}</h2></div><span className="browse-count">{catalogVideos.length} {shortsOnly ? (catalogVideos.length === 1 ? 'short' : 'shorts') : (catalogVideos.length === 1 ? 'film' : 'films')}</span></div>
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
       <section className="browse-section" id="videos" aria-label="Videos">
         <VideoAd ad={ad} />
