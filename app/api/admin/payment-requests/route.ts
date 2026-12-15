@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
@@ -37,16 +37,22 @@ export async function PATCH(request: Request) {
   if (typeof id !== 'string' || id.length > 100 || (status !== 'approved' && status !== 'rejected') || note.length > 500) return Response.json({ error: 'Choose a valid review outcome and note.' }, { status: 400 })
 
   const result = await db.transaction(async (tx) => {
+    const [pendingRequest] = await tx.select({ userId: videoPaymentRequests.userId }).from(videoPaymentRequests).where(eq(videoPaymentRequests.id, id)).for('update').limit(1)
+    if (!pendingRequest) return false
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${pendingRequest.userId}))`)
     const verifiedAt = new Date()
     const [payment] = await tx.update(videoPaymentRequests).set({ status, verifiedBy: reviewer.id, verifiedAt, reviewNote: note || null })
       .where(and(eq(videoPaymentRequests.id, id), eq(videoPaymentRequests.status, 'pending')))
       .returning({ id: videoPaymentRequests.id, userId: videoPaymentRequests.userId, planName: videoPaymentRequests.planName, billingInterval: videoPaymentRequests.billingInterval })
     if (!payment) return false
     if (status === 'approved') {
-      const periodEnd = new Date(verifiedAt)
+      const [existingSubscription] = await tx.select({ status: videoSubscriptions.status, currentPeriodStart: videoSubscriptions.currentPeriodStart, currentPeriodEnd: videoSubscriptions.currentPeriodEnd }).from(videoSubscriptions).where(eq(videoSubscriptions.userId, payment.userId)).for('update').limit(1)
+      const subscriptionActive = existingSubscription?.status === 'active' && Boolean(existingSubscription.currentPeriodEnd && existingSubscription.currentPeriodEnd.getTime() > verifiedAt.getTime())
+      const periodStart = subscriptionActive ? existingSubscription.currentPeriodStart ?? verifiedAt : verifiedAt
+      const periodEnd = new Date(subscriptionActive ? existingSubscription.currentPeriodEnd! : verifiedAt)
       periodEnd.setUTCMonth(periodEnd.getUTCMonth() + (payment.billingInterval === 'yearly' ? 12 : 1))
-      await tx.insert(videoSubscriptions).values({ userId: payment.userId, status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt })
-        .onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: verifiedAt, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt } })
+      await tx.insert(videoSubscriptions).values({ userId: payment.userId, status: 'active', currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt })
+        .onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: periodStart, currentPeriodEnd: periodEnd, currentPaymentRequestId: payment.id, updatedAt: verifiedAt } })
     }
     return { userId: payment.userId, planName: payment.planName, billingInterval: payment.billingInterval }
   })

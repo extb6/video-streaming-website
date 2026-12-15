@@ -50,9 +50,11 @@ export async function POST(request: Request) {
     const now = new Date()
     const result = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
+      const [subscription] = await tx.select({ status: videoSubscriptions.status, currentPeriodEnd: videoSubscriptions.currentPeriodEnd }).from(videoSubscriptions).where(eq(videoSubscriptions.userId, user.id)).for('update').limit(1)
+      if (subscription?.status === 'active' && subscription.currentPeriodEnd && subscription.currentPeriodEnd.getTime() > now.getTime()) return { kind: 'active' as const }
       await tx.insert(videoWallets).values({ userId: user.id, balanceCents: 0, updatedAt: now }).onConflictDoNothing()
       const [wallet] = await tx.select({ balanceCents: videoWallets.balanceCents }).from(videoWallets).where(eq(videoWallets.userId, user.id)).for('update')
-      if (wallet.balanceCents < amountCents) return null
+      if (wallet.balanceCents < amountCents) return { kind: 'insufficient' as const }
       const balanceAfterCents = wallet.balanceCents - amountCents
       const periodEnd = new Date(now)
       periodEnd.setUTCMonth(periodEnd.getUTCMonth() + periodMonths)
@@ -60,9 +62,10 @@ export async function POST(request: Request) {
       const [purchase] = await tx.insert(videoPaymentRequests).values({ id: randomUUID(), userId: user.id, amountCents, currency: settings.currency, planName: plan.name, billingInterval, paymentReference: 'wallet-balance', status: 'approved', verifiedBy: user.id, verifiedAt: now, reviewNote: 'Paid using wallet balance.', createdAt: now }).returning({ id: videoPaymentRequests.id })
       await tx.insert(videoWalletTransactions).values({ id: randomUUID(), userId: user.id, actorId: user.id, kind: 'premium_purchase', amountCents: -amountCents, balanceAfterCents, note: `${plan.name} (${billingInterval})`, createdAt: now })
       await tx.insert(videoSubscriptions).values({ userId: user.id, status: 'active', currentPeriodStart: now, currentPeriodEnd: periodEnd, currentPaymentRequestId: purchase.id, updatedAt: now }).onConflictDoUpdate({ target: videoSubscriptions.userId, set: { status: 'active', currentPeriodStart: now, currentPeriodEnd: periodEnd, currentPaymentRequestId: purchase.id, updatedAt: now } })
-      return { balanceCents: balanceAfterCents }
+      return { kind: 'purchased' as const, balanceCents: balanceAfterCents }
     })
-    if (!result) return Response.json({ error: 'Your wallet balance is not enough to purchase this Premium plan.' }, { status: 409 })
+    if (result.kind === 'active') return Response.json({ error: 'Your Premium subscription is already active.' }, { status: 409 })
+    if (result.kind === 'insufficient') return Response.json({ error: 'Your wallet balance is not enough to purchase this Premium plan.' }, { status: 409 })
     await notifyUser(user.id, 'payment_approved', { plan: plan.name, period: periodMonths === 12 ? 'one year' : 'one month', detail: '' }, '/account/subscription')
     return Response.json({ success: true, balanceCents: result.balanceCents }, { status: 201 })
   }
@@ -71,11 +74,14 @@ export async function POST(request: Request) {
   if (!settings.paymentInstructions.trim()) return Response.json({ error: 'Payment instructions are not configured yet.' }, { status: 503 })
   const result = await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
+    const [subscription] = await tx.select({ status: videoSubscriptions.status, currentPeriodEnd: videoSubscriptions.currentPeriodEnd }).from(videoSubscriptions).where(eq(videoSubscriptions.userId, user.id)).for('update').limit(1)
+    if (subscription?.status === 'active' && subscription.currentPeriodEnd && subscription.currentPeriodEnd.getTime() > Date.now()) return { kind: 'active' as const }
     const [pending] = await tx.select({ id: videoPaymentRequests.id }).from(videoPaymentRequests).where(and(eq(videoPaymentRequests.userId, user.id), eq(videoPaymentRequests.status, 'pending'))).limit(1)
-    if (pending) return null
+    if (pending) return { kind: 'pending' as const }
     const [created] = await tx.insert(videoPaymentRequests).values({ id: randomUUID(), userId: user.id, amountCents, currency: settings.currency, planName: plan.name, billingInterval, paymentReference: (paymentReference as string).trim(), status: 'pending' }).returning({ id: videoPaymentRequests.id })
-    return created
+    return { kind: 'created' as const, id: created.id }
   })
-  if (!result) return Response.json({ error: 'You already have a payment request waiting for review.' }, { status: 409 })
+  if (result.kind === 'active') return Response.json({ error: 'Your Premium subscription is already active.' }, { status: 409 })
+  if (result.kind === 'pending') return Response.json({ error: 'You already have a payment request waiting for review.' }, { status: 409 })
   return Response.json({ success: true, id: result.id }, { status: 201 })
 }
