@@ -56,6 +56,9 @@ export async function getPaymentSettings() {
     paymentInstructions: '',
     paymentUrl: null,
     supportEmail: null,
+    bankDepositEnabled: true,
+    cryptoDepositEnabled: false,
+    cryptoPayCurrency: 'usdttrc20',
     updatedBy: null,
     updatedAt: new Date(0),
   }

@@ -7,8 +7,8 @@ import { authUsers, videoFundRequests, videoNotifications, videoWalletTransactio
 
 export async function GET(request: Request) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
-  const requests = await db.select({ id: videoFundRequests.id, userId: videoFundRequests.userId, name: authUsers.name, email: authUsers.email, amountCents: videoFundRequests.amountCents, currency: videoFundRequests.currency, paymentReference: videoFundRequests.paymentReference, status: videoFundRequests.status, reviewNote: videoFundRequests.reviewNote, createdAt: videoFundRequests.createdAt }).from(videoFundRequests).leftJoin(authUsers, eq(videoFundRequests.userId, authUsers.id)).orderBy(desc(videoFundRequests.createdAt)).limit(250)
-  return Response.json({ requests: requests.map((item) => ({ ...item, createdAt: item.createdAt.toISOString() })) }, { headers: { 'Cache-Control': 'no-store' } })
+  const requests = await db.select({ id: videoFundRequests.id, userId: videoFundRequests.userId, name: authUsers.name, email: authUsers.email, amountCents: videoFundRequests.amountCents, currency: videoFundRequests.currency, paymentReference: videoFundRequests.paymentReference, paymentMethod: videoFundRequests.paymentMethod, paymentStatus: videoFundRequests.paymentStatus, invoiceUrl: videoFundRequests.invoiceUrl, payCurrency: videoFundRequests.payCurrency, payAmount: videoFundRequests.payAmount, status: videoFundRequests.status, reviewNote: videoFundRequests.reviewNote, createdAt: videoFundRequests.createdAt }).from(videoFundRequests).leftJoin(authUsers, eq(videoFundRequests.userId, authUsers.id)).orderBy(desc(videoFundRequests.createdAt)).limit(250)
+  return Response.json({ requests: requests.map((item) => ({ ...item, currency: item.currency.trim(), createdAt: item.createdAt.toISOString() })) }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function PATCH(request: Request) {
@@ -22,6 +22,9 @@ export async function PATCH(request: Request) {
   if (typeof id !== 'string' || id.length > 100 || (status !== 'approved' && status !== 'rejected') || note.length > 500) return Response.json({ error: 'Choose a valid review outcome and note.' }, { status: 400 })
 
   const result = await db.transaction(async (tx) => {
+    const [existing] = await tx.select({ paymentMethod: videoFundRequests.paymentMethod }).from(videoFundRequests).where(eq(videoFundRequests.id, id)).for('update').limit(1)
+    if (!existing) return null
+    if (status === 'approved' && existing.paymentMethod === 'crypto') return { blocked: true as const }
     const now = new Date()
     const [funding] = await tx.update(videoFundRequests).set({ status, reviewedBy: reviewer.id, reviewedAt: now, reviewNote: note || null }).where(and(eq(videoFundRequests.id, id), eq(videoFundRequests.status, 'pending'))).returning({ id: videoFundRequests.id, userId: videoFundRequests.userId, amountCents: videoFundRequests.amountCents, currency: videoFundRequests.currency })
     if (!funding) return null
@@ -35,8 +38,9 @@ export async function PATCH(request: Request) {
     } else {
       await tx.insert(videoNotifications).values({ id: randomUUID(), userId: funding.userId, title: 'Funding request update', body: `Your wallet funding request was declined.${note ? ` ${note}` : ' Contact support if you have questions.'}`, actionUrl: '/account/fund', createdAt: now })
     }
-    return funding
+    return { funding }
   })
+  if (result && 'blocked' in result) return Response.json({ error: 'Crypto deposits are verified automatically by NOWPayments and cannot be credited manually.' }, { status: 409 })
   if (!result) return Response.json({ error: 'This funding request has already been reviewed.' }, { status: 409 })
   return Response.json({ success: true })
 }

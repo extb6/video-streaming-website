@@ -42,12 +42,15 @@ export async function PUT(request: Request) {
   const paymentInstructions = typeof values.paymentInstructions === 'string' ? values.paymentInstructions.trim() : ''
   const paymentUrl = typeof values.paymentUrl === 'string' && values.paymentUrl.trim() ? values.paymentUrl.trim() : null
   const supportEmail = typeof values.supportEmail === 'string' && values.supportEmail.trim() ? values.supportEmail.trim() : null
-  if (!plans || !/^[A-Z]{3}$/.test(currency) || paymentInstructions.length > 5000 || (paymentUrl && (paymentUrl.length > 2048 || !validHttpsUrl(paymentUrl))) || (supportEmail && (supportEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail)))) {
-    return Response.json({ error: 'Check all four plan names, prices, discounts, currency, payment instructions, and contact details.' }, { status: 400 })
+  const bankDepositEnabled = values.bankDepositEnabled
+  const cryptoDepositEnabled = values.cryptoDepositEnabled
+  const cryptoPayCurrency = typeof values.cryptoPayCurrency === 'string' ? values.cryptoPayCurrency.trim().toLowerCase() : ''
+  if (!plans || !/^[A-Z]{3}$/.test(currency) || paymentInstructions.length > 5000 || (paymentUrl && (paymentUrl.length > 2048 || !validHttpsUrl(paymentUrl))) || (supportEmail && (supportEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail))) || typeof bankDepositEnabled !== 'boolean' || typeof cryptoDepositEnabled !== 'boolean' || !/^[a-z0-9]{2,32}$/.test(cryptoPayCurrency) || (!bankDepositEnabled && !cryptoDepositEnabled)) {
+    return Response.json({ error: 'Check the plan details, currency, payment methods, instructions, and contact details. Enable at least one deposit method.' }, { status: 400 })
   }
   const firstPlan = plans[0]
   const now = new Date()
-  await db.insert(videoPaymentSettings).values({ id: 1, planName: firstPlan.name, currency, priceCents: firstPlan.monthlyPriceCents, plans, paymentInstructions, paymentUrl, supportEmail, updatedBy: user.id, updatedAt: now })
-    .onConflictDoUpdate({ target: videoPaymentSettings.id, set: { planName: firstPlan.name, currency, priceCents: firstPlan.monthlyPriceCents, plans, paymentInstructions, paymentUrl, supportEmail, updatedBy: user.id, updatedAt: now } })
+  await db.insert(videoPaymentSettings).values({ id: 1, planName: firstPlan.name, currency, priceCents: firstPlan.monthlyPriceCents, plans, paymentInstructions, paymentUrl, supportEmail, bankDepositEnabled, cryptoDepositEnabled, cryptoPayCurrency, updatedBy: user.id, updatedAt: now })
+    .onConflictDoUpdate({ target: videoPaymentSettings.id, set: { planName: firstPlan.name, currency, priceCents: firstPlan.monthlyPriceCents, plans, paymentInstructions, paymentUrl, supportEmail, bankDepositEnabled, cryptoDepositEnabled, cryptoPayCurrency, updatedBy: user.id, updatedAt: now } })
   return Response.json({ success: true })
 }

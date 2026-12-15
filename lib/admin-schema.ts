@@ -1,4 +1,4 @@
-import { boolean, char, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { boolean, char, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
 
 export type PremiumPlan = { id: string; name: string; monthlyPriceCents: number; yearlyDiscountCents: number }
 
@@ -55,6 +55,9 @@ export const videoPaymentSettings = pgTable('video_payment_settings', {
   paymentInstructions: text('payment_instructions').notNull().default(''),
   paymentUrl: text('payment_url'),
   supportEmail: varchar('support_email', { length: 254 }),
+  bankDepositEnabled: boolean('bank_deposit_enabled').notNull().default(true),
+  cryptoDepositEnabled: boolean('crypto_deposit_enabled').notNull().default(false),
+  cryptoPayCurrency: varchar('crypto_pay_currency', { length: 32 }).notNull().default('usdttrc20'),
   updatedBy: text('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -69,6 +72,14 @@ export const videoFundRequests = pgTable('video_fund_requests', {
   reviewedBy: text('reviewed_by'),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   reviewNote: varchar('review_note', { length: 500 }),
+  paymentMethod: text('payment_method').notNull().default('bank'),
+  providerInvoiceId: text('provider_invoice_id'),
+  providerPaymentId: text('provider_payment_id'),
+  invoiceUrl: text('invoice_url'),
+  payCurrency: varchar('pay_currency', { length: 32 }),
+  payAmount: numeric('pay_amount', { precision: 30, scale: 12, mode: 'number' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  paymentStatus: text('payment_status').notNull().default('waiting'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

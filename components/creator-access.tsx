@@ -75,9 +75,16 @@ export function CreatorAccess() {
   }
 
   const kycApproved = data?.kyc?.status === 'approved'
+  const publisherApproved = Boolean(data?.isPublisher || data?.publisherRequest?.status === 'approved')
   const canSubmitKyc = !data?.kyc || data.kyc.status === 'rejected'
+  const creatorSteps = [
+    { label: 'Identity review', detail: kycApproved ? 'Approved' : data?.kyc?.status === 'pending' ? 'In review' : data?.kyc?.status === 'rejected' ? 'Update requested' : 'Required', state: kycApproved ? 'complete' : 'current', icon: ShieldCheck },
+    { label: 'Publisher access', detail: publisherApproved ? 'Approved' : data?.publisherRequest?.status === 'pending' ? 'In review' : kycApproved ? 'Ready to request' : 'Locked until verified', state: publisherApproved ? 'complete' : kycApproved ? 'current' : 'locked', icon: BadgeCheck },
+    { label: 'Publish videos', detail: publisherApproved ? 'Your studio is ready' : 'Available after approval', state: publisherApproved ? 'current' : 'locked', icon: FileUp },
+  ]
   return <div className="admin-page creator-access-page">
     <div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>Publisher access</h1><p>Verify your identity first. Once approved, you can request permission to publish videos.</p></div><Link className="admin-primary-link" href="/account/fund"><Wallet size={16} /> Fund account</Link></div>
+    <section className="creator-pathway" aria-label="Publisher access progress">{creatorSteps.map(({ label, detail, state, icon: Icon }, index) => <div className={`creator-path-step ${state}`} key={label}><span className="creator-path-icon"><Icon size={18} /></span><div><small>STEP {index + 1}</small><strong>{label}</strong><span>{detail}</span></div></div>)}</section>
     {message && <p className="admin-success" role="status">{message}</p>}{(error || formError) && <p className="admin-alert" role="alert">{formError || error?.message}</p>}
     {isLoading ? <p className="admin-loading">Loading verification status…</p> : <>
       <section className="admin-panel creator-status-panel" aria-labelledby="verification-status-heading">

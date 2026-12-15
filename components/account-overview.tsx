@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import useSWR from 'swr'
-import { ArrowRight, Clock3, CreditCard, Play, Sparkles, Wallet } from 'lucide-react'
+import { ArrowRight, Clock3, CreditCard, Play, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
 import { AccountNotifications } from '@/components/account-notifications'
 
 type Overview = {
   user: { id: string; name: string; email: string }
   subscription: { status: string; currentPeriodEnd: string | null }
+  kycStatus: string | null
   balanceCents: number
   recentHistory: { videoId: string; title: string; category: string; lastPositionSeconds: number; watchedAt: string }[]
 }
@@ -32,6 +33,7 @@ export function AccountOverview() {
   return <div className="admin-page">
     <div className="admin-page-heading"><div><span className="section-kicker">YOUR CURSORY ACCOUNT</span><h1>Welcome{data?.user.name ? `, ${data.user.name.split(' ')[0]}` : ' back'}</h1><p>Your viewing activity and membership, all in one place.</p></div><Link className="admin-primary-link" href="/">Browse videos <ArrowRight size={16} /></Link></div>
     {error && <p className="admin-alert" role="alert">{error.message}</p>}
+    {data && data.kycStatus !== 'approved' && <section className="account-kyc-reminder" aria-labelledby="account-kyc-heading"><span className="account-kyc-icon"><ShieldCheck size={20} /></span><div><span className="section-kicker">IDENTITY CHECK</span><h2 id="account-kyc-heading">{data.kycStatus === 'pending' ? 'Verification is in review' : data.kycStatus === 'rejected' ? 'Verification needs an update' : 'Verify your identity'}</h2><p>{data.kycStatus === 'pending' ? 'Your verification reminder will stay here until your identity review is approved.' : data.kycStatus === 'rejected' ? 'Review the feedback and resubmit your details to unlock publisher access.' : 'Complete identity verification to request publisher access. This reminder stays pinned until approved.'}</p></div><Link className="admin-primary-link" href="/account/creator">{data.kycStatus === 'pending' ? 'View status' : data.kycStatus === 'rejected' ? 'Update verification' : 'Verify now'} <ArrowRight size={15} /></Link></section>}
     <section className="account-membership-panel">
       <span className="account-membership-icon"><Sparkles size={21} /></span>
       <div className="account-membership-copy"><span className="section-kicker">MEMBERSHIP</span><h2>{isLoading ? 'Checking your plan…' : premium ? 'cursory.click Premium is active' : 'You’re on the free plan'}</h2><p>{premium ? `Ad-free viewing${data?.subscription.currentPeriodEnd ? ` through ${formatDate(data.subscription.currentPeriodEnd)}` : ''}.` : 'Upgrade to Premium for an uninterrupted, ad-free experience.'}</p></div>
