@@ -4,14 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { Building2, Image, Mail, Send, Save } from 'lucide-react'
 
-type SiteSettings = { projectName: string; tagline: string; description: string; logoUrl: string | null; supportEmail: string | null; videosPerRow: number; videosPerPage: number }
+type SiteSettings = { projectName: string; tagline: string; description: string; logoUrl: string | null; supportEmail: string | null; videosPerRow: number; videosPerPage: number; socialFacebookUrl: string; socialInstagramUrl: string; socialYoutubeUrl: string; socialTiktokUrl: string; socialXUrl: string }
 type EmailSettings = { provider: string; configured: boolean; sender: string | null }
 const fetchJson = async (url: string) => { const response = await fetch(url); if (!response.ok) throw new Error('Could not load settings.'); return response.json() }
 
 export function AdminPlatformSettings({ section }: { section: 'site' | 'email' }) {
   const { data: siteData, error: siteError, mutate: mutateSite } = useSWR<{ settings: SiteSettings | null }>(section === 'site' ? '/api/admin/settings/site' : null, fetchJson)
   const { data: emailData, error: emailError } = useSWR<{ settings: EmailSettings }>(section === 'email' ? '/api/admin/settings/email' : null, fetchJson)
-  const [site, setSite] = useState<SiteSettings>({ projectName: 'cursory.click', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', logoUrl: null, supportEmail: null, videosPerRow: 2, videosPerPage: 24 })
+  const [site, setSite] = useState<SiteSettings>({ projectName: 'cursory.click', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', logoUrl: null, supportEmail: null, videosPerRow: 2, videosPerPage: 24, socialFacebookUrl: '', socialInstagramUrl: '', socialYoutubeUrl: '', socialTiktokUrl: '', socialXUrl: '' })
   const [testEmail, setTestEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -51,6 +51,7 @@ export function AdminPlatformSettings({ section }: { section: 'site' | 'email' }
         <label>Logo URL<input type="url" value={site.logoUrl ?? ''} onChange={(event) => setSite({ ...site, logoUrl: event.target.value || null })} placeholder="Optional HTTPS image URL" /><small>Use a public HTTPS image URL. Leave blank to use the built-in mark.</small></label>
         {site.logoUrl && <div className="site-logo-preview"><Image size={17} /><img src={site.logoUrl} alt="Current project logo preview" /><span>Logo preview</span></div>}
         <div className="admin-form-grid"><label>Videos per row<input type="number" min="1" max="6" value={site.videosPerRow} onChange={(event) => setSite({ ...site, videosPerRow: Number(event.target.value) })} required /></label><label>Videos per page<input type="number" min="4" max="100" value={site.videosPerPage} onChange={(event) => setSite({ ...site, videosPerPage: Number(event.target.value) })} required /></label></div>
+        <fieldset className="admin-social-fields"><legend>Social media links</legend><p>Add the public profile URLs to show their icons in the site navigation.</p><div className="admin-form-grid"><label>Facebook<input type="url" value={site.socialFacebookUrl} onChange={(event) => setSite({ ...site, socialFacebookUrl: event.target.value })} placeholder="https://facebook.com/yourpage" /></label><label>Instagram<input type="url" value={site.socialInstagramUrl} onChange={(event) => setSite({ ...site, socialInstagramUrl: event.target.value })} placeholder="https://instagram.com/yourprofile" /></label><label>YouTube<input type="url" value={site.socialYoutubeUrl} onChange={(event) => setSite({ ...site, socialYoutubeUrl: event.target.value })} placeholder="https://youtube.com/@yourchannel" /></label><label>TikTok<input type="url" value={site.socialTiktokUrl} onChange={(event) => setSite({ ...site, socialTiktokUrl: event.target.value })} placeholder="https://tiktok.com/@yourprofile" /></label><label>X<input type="url" value={site.socialXUrl} onChange={(event) => setSite({ ...site, socialXUrl: event.target.value })} placeholder="https://x.com/yourprofile" /></label></div><small>Only HTTPS links are accepted. Leave a field blank to hide that platform.</small></fieldset>
         <button className="admin-primary-button" disabled={busy}><Save size={16} />Save project settings</button>
       </form>
     </section> : <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Resend delivery</h2><p>Registration verification codes and platform email are sent through the connected Resend integration.</p></div><Mail size={18} /></div>
