@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Clapperboard, CreditCard, LayoutDashboard, Megaphone, Settings2, Upload, Users, Menu, X } from 'lucide-react'
+import { Activity, BadgeCheck, Clapperboard, CreditCard, LayoutDashboard, Megaphone, Settings2, Upload, Users, Menu, X } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
 import { useState } from 'react'
 
@@ -10,6 +10,7 @@ const navigation = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/videos', label: 'Videos', icon: Clapperboard },
   { href: '/admin/users', label: 'Members', icon: Users },
+  { href: '/admin/creators', label: 'Creator approvals', icon: BadgeCheck },
   { href: '/admin/ads', label: 'Ads', icon: Megaphone },
   { href: '/admin/payments', label: 'Payments', icon: CreditCard },
   { href: '/admin/settings', label: 'Settings', icon: Settings2 },

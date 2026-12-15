@@ -11,7 +11,7 @@ export const defaultSiteSettings = {
   description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.',
   logoUrl: null as string | null,
   supportEmail: null as string | null,
-  videosPerRow: 4,
+  videosPerRow: 2,
   videosPerPage: 24,
 }
 

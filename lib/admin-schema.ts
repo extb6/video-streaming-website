@@ -149,3 +149,45 @@ export const videoReactions = pgTable('video_reactions', {
   reaction: text('reaction').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.userId, table.videoId] })])
+
+export const videoComments = pgTable('video_comments', {
+  id: text('id').primaryKey(),
+  videoId: text('video_id').notNull(),
+  userId: text('user_id').notNull(),
+  body: varchar('body', { length: 2000 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoKycSubmissions = pgTable('video_kyc_submissions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  legalName: text('legal_name').notNull(),
+  countryCode: char('country_code', { length: 2 }).notNull(),
+  idType: text('id_type').notNull(),
+  documentPath: text('document_path'),
+  status: text('status').notNull().default('pending'),
+  reviewNote: varchar('review_note', { length: 500 }),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoPublisherRequests = pgTable('video_publisher_requests', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  bio: varchar('bio', { length: 1000 }).notNull().default(''),
+  status: text('status').notNull().default('pending'),
+  reviewNote: varchar('review_note', { length: 500 }),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoPublishers = pgTable('video_publishers', {
+  userId: text('user_id').primaryKey(),
+  approvedBy: text('approved_by').notNull(),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).notNull().defaultNow(),
+})

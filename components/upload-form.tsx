@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
-import { ArrowUpRight, Check, FileVideo2, ImagePlus, LoaderCircle, ShieldCheck, UploadCloud, X } from 'lucide-react'
+import { ArrowUpRight, Check, FileVideo2, ImagePlus, LoaderCircle, Play, ShieldCheck, UploadCloud, X } from 'lucide-react'
 import { Upload as TusUpload } from 'tus-js-client'
 import { MAX_VIDEO_SIZE_BYTES, MAX_VIDEO_UPLOADS_PER_DAY, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 
@@ -14,6 +14,7 @@ type UploadTicket = { path: string; token: string }
 type QueuedVideo = { id: string; file: File; title: string }
 type UploadPreparation = { id: string; video: UploadTicket; thumbnail: UploadTicket }
 type UploadBatchPreparation = { endpoint: string; uploads: UploadPreparation[] }
+type UploadFormat = 'standard' | 'short'
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${Math.round(bytes)} B`
@@ -108,6 +109,7 @@ export function UploadForm({ name, categories }: { name: string; categories: str
   const videoInput = useRef<HTMLInputElement>(null)
   const thumbnailInput = useRef<HTMLInputElement>(null)
   const [videoFiles, setVideoFiles] = useState<QueuedVideo[]>([])
+  const [uploadFormat, setUploadFormat] = useState<UploadFormat>('standard')
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -218,6 +220,7 @@ export function UploadForm({ name, categories }: { name: string; categories: str
           videos: selectedVideos.map(({ file, title }) => ({ title: title.trim(), mimeType: file.type, fileSize: file.size })),
           description,
           category,
+          isShort: uploadFormat === 'short',
         }),
       })
       const result = await create.json().catch(() => null) as UploadBatchPreparation | { error?: string } | null
@@ -290,18 +293,30 @@ export function UploadForm({ name, categories }: { name: string; categories: str
         <div className="upload-card-heading">
           <div>
             <span className="section-kicker">MEDIA</span>
-            <h2 id="upload-media-heading">Bring your footage</h2>
-            <p>Queue up to 20 MP4 or WebM clips. Resumable uploads go directly to private Supabase storage.</p>
+            <h2 id="upload-media-heading">Start with the footage</h2>
+            <p>Choose your format, add a clip, then shape the details before it goes live.</p>
           </div>
           <span className="upload-shield"><ShieldCheck aria-hidden="true" size={17} /> Private</span>
         </div>
+
+        <fieldset className="upload-format-picker">
+          <legend>Choose a format</legend>
+          <label className={uploadFormat === 'standard' ? 'upload-format-option selected' : 'upload-format-option'}>
+            <input type="radio" name="upload-format" value="standard" checked={uploadFormat === 'standard'} onChange={() => setUploadFormat('standard')} />
+            <span><FileVideo2 aria-hidden="true" size={18} /><strong>Standard video</strong><small>For the main video library</small></span>
+          </label>
+          <label className={uploadFormat === 'short' ? 'upload-format-option selected' : 'upload-format-option'}>
+            <input type="radio" name="upload-format" value="short" checked={uploadFormat === 'short'} onChange={() => setUploadFormat('short')} />
+            <span><Play aria-hidden="true" size={18} /><strong>Short</strong><small>Portrait-first quick stories</small></span>
+          </label>
+        </fieldset>
 
         <div className={`upload-dropzone${videoFiles.length ? ' upload-dropzone-ready' : ''}`} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); addVideos(event.dataTransfer.files) }}>
           <input ref={videoInput} id="video-file" className="sr-only" type="file" multiple accept="video/mp4,video/webm" onChange={(event) => { addVideos(event.target.files); event.target.value = '' }} aria-describedby="video-file-help" />
           <div className="upload-drop-icon"><UploadCloud aria-hidden="true" size={23} /></div>
           {videoFiles.length ? (
             <>
-              <div className="upload-drop-copy"><strong>{videoFiles.length} {videoFiles.length === 1 ? 'video' : 'videos'} queued</strong><span>Drop more clips or add them from your device.</span></div>
+              <div className="upload-drop-copy"><strong>{videoFiles.length} {videoFiles.length === 1 ? (uploadFormat === 'short' ? 'Short' : 'video') : (uploadFormat === 'short' ? 'Shorts' : 'videos')} queued</strong><span>Drop more clips or add them from your device.</span></div>
               <div className="upload-file-queue" role="list" aria-label="Videos queued for upload">
                 {videoFiles.map(({ id, file, title }) => (
                   <div className="upload-picked-file upload-queue-item" role="listitem" key={id}>
@@ -317,7 +332,7 @@ export function UploadForm({ name, categories }: { name: string; categories: str
               </div>
             </>
           ) : (
-            <div className="upload-drop-copy"><strong>Drop videos here</strong><span>or choose multiple clips from your device</span></div>
+            <div className="upload-drop-copy"><strong>{uploadFormat === 'short' ? 'Drop a Short here' : 'Drop videos here'}</strong><span>or choose clips from your device</span></div>
           )}
           <label className="upload-file-button" htmlFor="video-file">{videoFiles.length ? 'Add more videos' : 'Choose videos'}</label>
           <small id="video-file-help">MP4 or WebM · 2 MB–50 MB each · up to 20 per batch · resumable upload</small>

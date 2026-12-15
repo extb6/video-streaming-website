@@ -2,11 +2,13 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import useSWR from 'swr'
-import { Clapperboard, Compass, Home, Menu, Play, Search, Upload, Video as VideoIcon, X, ChevronDown, UserRound, Sparkles, Bell, LockKeyhole } from 'lucide-react'
+import { BadgeCheck, Clapperboard, Compass, Home, Menu, Play, Search, Upload, Video as VideoIcon, X, ChevronDown, UserRound, Sparkles, Bell, LockKeyhole } from 'lucide-react'
 import type { Video } from '@/lib/videos'
 import type { SiteSettings } from '@/lib/site-settings'
 import { SignOutButton } from '@/components/sign-out-button'
 import { VideoAd, type VideoAdData } from '@/components/video-ad'
+import { VideoActions } from '@/components/video-actions'
+import { SocialFooter } from '@/components/social-footer'
 
 function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   return <a href="/" className="brand" aria-label={`${name} home`}>{logoUrl ? <img className="brand-logo" src={logoUrl} alt="" /> : <span className="brand-mark"><Play size={16} fill="currentColor" /></span>}<span>{name}</span></a>
@@ -22,6 +24,28 @@ function formatPublishedDate(value: string) {
   if (days < 30) return relative.format(-days, 'day')
   if (days < 365) return relative.format(-Math.floor(days / 30), 'month')
   return relative.format(-Math.floor(days / 365), 'year')
+}
+
+function VideoCard({ video }: { video: Video }) {
+  return <article className={`video-card${video.isShort ? ' short-video-card' : ''}`}>
+    <a href={`/watch/${video.id}`}>
+      <div className="video-card-art">
+        {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" loading="lazy" /> : <video src={`/api/videos/${video.id}/stream#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" />}
+        {video.premiumOnly && <span className="video-premium-label"><LockKeyhole size={13} /> Premium</span>}
+        {video.isShort && <span className="video-short-label">SHORT</span>}
+        <span className="video-play"><Play size={22} fill="currentColor" /></span>
+      </div>
+      <div className="video-card-body">
+        <span className="video-avatar" aria-hidden="true"><Play size={14} fill="currentColor" /></span>
+        <div>
+          <h2>{video.title}</h2>
+          <p className="video-publisher">{video.publisherName}{video.isVerifiedPublisher && <BadgeCheck size={15} aria-label="Verified publisher" />}</p>
+          <p>{video.category} · {formatViewCount(video.viewCount)} views · {formatPublishedDate(video.createdAt)}</p>
+        </div>
+      </div>
+    </a>
+    <VideoActions videoId={video.id} title={video.title} commentCount={video.commentCount} commentsHref={`/watch/${video.id}#comments`} />
+  </article>
 }
 
 type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
@@ -42,10 +66,11 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [menuOpen, setMenuOpen] = useState(false)
-  const featuredVideo = videos[0]
   const publishedVideo = isAdmin && publishedVideoId ? videos.find((video) => video.id === publishedVideoId) : undefined
-  const filtered = useMemo(() => videos.filter((video) => (category === 'All videos' || video.category === category) && `${video.title} ${video.description}`.toLowerCase().includes(query.toLowerCase())), [videos, category, query])
-  const visibleVideos = filtered.slice(0, page * settings.videosPerPage)
+  const filtered = useMemo(() => videos.filter((video) => (category === 'All videos' || video.category === category) && `${video.title} ${video.description} ${video.publisherName}`.toLowerCase().includes(query.toLowerCase())), [videos, category, query])
+  const shortVideos = filtered.filter((video) => video.isShort)
+  const regularVideos = filtered.filter((video) => !video.isShort)
+  const visibleVideos = regularVideos.slice(0, page * settings.videosPerPage)
   const gridStyle = { '--video-columns': settings.videosPerRow } as CSSProperties
 
   function chooseCategory(value: string) { setCategory(value); setPage(1); setMenuOpen(false) }
@@ -69,14 +94,18 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
       {publishedVideo && <div className="publish-success" role="status"><strong>Published successfully</strong><span>{publishedVideo.title} is now live on {settings.projectName}.</span><a href={`/watch/${publishedVideo.id}`}>Watch video</a></div>}
-      <section className="spotlight" aria-label="Featured story" style={{ backgroundImage: `linear-gradient(90deg, rgba(9,13,22,.96) 0%, rgba(9,13,22,.72) 48%, rgba(9,13,22,.12) 100%), url('${featuredVideo?.thumbnailUrl ?? '/featured-film.png'}')` }}><div className="spotlight-copy"><span className="spotlight-kicker"><Sparkles size={15} /> {settings.tagline}</span><h1>{featuredVideo?.title ?? settings.tagline}</h1><p>{featuredVideo?.description || settings.description}</p>{featuredVideo && <p className="spotlight-video-stats">{formatViewCount(featuredVideo.viewCount)} views · {formatPublishedDate(featuredVideo.createdAt)}</p>}<div className="spotlight-actions">{featuredVideo ? <a className="spotlight-play" href={`/watch/${featuredVideo.id}`}><Play size={17} fill="currentColor" /> Watch now</a> : <a className="spotlight-play" href="#videos"><Compass size={17} /> Browse the collection</a>}<a className="spotlight-more" href="#videos">Explore {settings.projectName}</a></div></div><span className="spotlight-edition">{featuredVideo ? `${settings.projectName.toUpperCase()} · FEATURED` : 'A FILM CLUB FOR EVERY MOOD'}</span></section>
-      <div className="browse-heading"><div><span className="section-kicker">CURATED FOR YOUR NEXT WATCH</span><h2>Stories worth watching</h2></div><span className="browse-count">{filtered.length} {filtered.length === 1 ? 'film' : 'films'}</span></div>
+      <section className="shorts-section" aria-labelledby="shorts-heading">
+        <div className="browse-heading"><div><span className="section-kicker">QUICK STORIES</span><h2 id="shorts-heading">Shorts</h2></div><span className="browse-count">{shortVideos.length} {shortVideos.length === 1 ? 'short' : 'shorts'}</span></div>
+        {shortVideos.length ? <div className="shorts-grid">{shortVideos.slice(0, 8).map((video) => <VideoCard key={video.id} video={video} />)}</div> : <p className="shorts-empty">Vertical quick stories will show up here as they are published.</p>}
+      </section>
+      <div className="browse-heading"><div><span className="section-kicker">CURATED FOR YOUR NEXT WATCH</span><h2>Stories worth watching</h2></div><span className="browse-count">{regularVideos.length} {regularVideos.length === 1 ? 'film' : 'films'}</span></div>
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
       <section className="browse-section" id="videos" aria-label="Videos">
         <VideoAd ad={ad} />
-        {visibleVideos.length ? <div className="video-grid" style={gridStyle}>{visibleVideos.map((video) => <article className="video-card" key={video.id}><a href={`/watch/${video.id}`}><div className="video-card-art">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" loading="lazy" /> : <video src={`/api/videos/${video.id}/stream#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" />}{video.premiumOnly && <span className="video-premium-label"><LockKeyhole size={13} /> Premium</span>}<span className="video-play"><Play size={22} fill="currentColor" /></span></div><div className="video-card-body"><span className="video-avatar" aria-hidden="true"><Play size={14} fill="currentColor" /></span><div><h2>{video.title}</h2><p>{video.category}</p><p>{formatViewCount(video.viewCount)} views · {formatPublishedDate(video.createdAt)}</p></div></div></a></article>)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here') : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.') : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
+        {visibleVideos.length ? <div className="video-grid" style={gridStyle}>{visibleVideos.map((video) => <VideoCard key={video.id} video={video} />)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here') : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.') : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
         {visibleVideos.length < filtered.length && <div className="catalog-more-wrap"><button className="admin-secondary-button" type="button" onClick={() => setPage((value) => value + 1)}>Show more videos</button></div>}
       </section>
     </main>
+    <footer className="site-footer"><div><strong>{settings.projectName}</strong><span>Stories worth watching. Share one you love.</span></div><SocialFooter siteName={settings.projectName} /></footer>
   </div>
 }
