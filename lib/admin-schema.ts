@@ -139,6 +139,13 @@ export const videoSiteSettings = pgTable('video_site_settings', {
   supportEmail: varchar('support_email', { length: 254 }),
   videosPerRow: integer('videos_per_row').notNull().default(4),
   videosPerPage: integer('videos_per_page').notNull().default(24),
+  seoTitle: varchar('seo_title', { length: 70 }).notNull().default('cursory.click — Stories worth watching'),
+  seoDescription: varchar('seo_description', { length: 300 }).notNull().default('Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.'),
+  seoKeywords: varchar('seo_keywords', { length: 1200 }).notNull().default('video streaming, independent creators, stories, watch videos, short films'),
+  seoSocialTitle: varchar('seo_social_title', { length: 70 }).notNull().default('Stories worth watching | cursory.click'),
+  seoSocialDescription: varchar('seo_social_description', { length: 300 }).notNull().default('A home for remarkable videos and the creators who make them. Discover your next story on cursory.click.'),
+  seoImageUrl: text('seo_image_url').notNull().default('/seo-banner.png'),
+  canonicalUrl: varchar('canonical_url', { length: 2048 }).notNull().default(''),
   updatedBy: text('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

@@ -12,9 +12,33 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const settings = await getSiteSettings()
-    return { title: `${settings.projectName} — ${settings.tagline}`, description: settings.description, icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
+    const baseUrl = settings.canonicalUrl || process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'https://cursory.click'
+    const metadataBase = new URL(baseUrl.startsWith('http') ? baseUrl : `https://${baseUrl}`)
+    const keywords = settings.seoKeywords.split(',').map((keyword) => keyword.trim()).filter(Boolean)
+    return {
+      metadataBase,
+      title: settings.seoTitle,
+      description: settings.seoDescription,
+      keywords,
+      alternates: settings.canonicalUrl ? { canonical: settings.canonicalUrl } : undefined,
+      openGraph: {
+        type: 'website',
+        siteName: settings.projectName,
+        title: settings.seoSocialTitle,
+        description: settings.seoSocialDescription,
+        url: settings.canonicalUrl || undefined,
+        images: [{ url: settings.seoImageUrl, width: 1200, height: 630, alt: settings.seoSocialTitle }],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        title: settings.seoSocialTitle,
+        description: settings.seoSocialDescription,
+        images: [{ url: settings.seoImageUrl, alt: settings.seoSocialTitle }],
+      },
+      icons: { icon: '/icon.svg', apple: '/cursory-mark.png' },
+    }
   } catch {
-    return { title: 'cursory.click — stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
+    return { title: 'cursory.click — Stories worth watching', description: 'Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
   }
 }
 
