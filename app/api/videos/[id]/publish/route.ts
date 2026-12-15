@@ -18,16 +18,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (videoPath) {
       const storage = createVideoStorageAdminClient().storage.from(VIDEO_STORAGE_BUCKET)
       const { data, error } = await storage.info(videoPath)
-      const metadata = data?.metadata as { mimetype?: string; size?: number | string; contentLength?: number | string } | null
-      const size = Number(metadata?.size ?? metadata?.contentLength)
-      if (error || !metadata || metadata.mimetype !== video.mimeType || !Number.isFinite(size) || size < MIN_VIDEO_SIZE_BYTES || size > MAX_VIDEO_SIZE_BYTES) return Response.json({ error: 'Invalid video' }, { status: 400 })
+      const size = Number(data?.size)
+      if (error || !data || data.contentType !== video.mimeType || !Number.isFinite(size) || size < MIN_VIDEO_SIZE_BYTES || size > MAX_VIDEO_SIZE_BYTES) return Response.json({ error: 'Invalid video' }, { status: 400 })
 
       const thumbnailPath = toSupabaseVideoPath(video.thumbnailBlobPath)
       if (thumbnailPath) {
         const { data: thumbnailData, error: thumbnailError } = await storage.info(thumbnailPath)
-        const thumbnailMetadata = thumbnailData?.metadata as { mimetype?: string; size?: number | string; contentLength?: number | string } | null
-        const thumbnailSize = Number(thumbnailMetadata?.size ?? thumbnailMetadata?.contentLength)
-        if (thumbnailError || !thumbnailMetadata || thumbnailMetadata.mimetype !== 'image/jpeg' || !Number.isFinite(thumbnailSize) || thumbnailSize <= 0 || thumbnailSize > 5 * 1024 * 1024) return Response.json({ error: 'Invalid thumbnail' }, { status: 400 })
+        const thumbnailSize = Number(thumbnailData?.size)
+        if (thumbnailError || !thumbnailData || thumbnailData.contentType !== 'image/jpeg' || !Number.isFinite(thumbnailSize) || thumbnailSize <= 0 || thumbnailSize > 5 * 1024 * 1024) return Response.json({ error: 'Invalid thumbnail' }, { status: 400 })
       }
     } else {
       const blob = await head(video.blobPath)

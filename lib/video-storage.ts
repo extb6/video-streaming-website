@@ -23,7 +23,7 @@ export function getResumableUploadEndpoint() {
     ? url.hostname.replace(/\.supabase\.co$/, '.storage.supabase.co')
     : url.host
 
-  return `${url.protocol}//${directHost}/storage/v1/upload/resumable`
+  return `${url.protocol}//${directHost}/storage/v1/upload/resumable/sign`
 }
 
 export function createVideoStorageAdminClient() {
