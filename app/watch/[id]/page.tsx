@@ -6,6 +6,7 @@ import { BadgeCheck, LockKeyhole, Play } from 'lucide-react'
 import { WatchPlayer } from '@/components/watch-player'
 import { VideoActions } from '@/components/video-actions'
 import { VideoComments } from '@/components/video-comments'
+import { UserAvatar } from '@/components/user-avatar'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { isUserSuspended, isVideoAdmin } from '@/lib/access'
@@ -24,6 +25,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
     isShort: videos.isShort,
     viewCount: videos.viewCount,
     publisherName: authUsers.name,
+    publisherAvatarUrl: authUsers.image,
     verifiedPublisherId: videoAdmins.userId,
     approvedPublisherId: videoPublishers.userId,
   }).from(videos)
@@ -46,7 +48,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
   const [ad, history, related] = await Promise.all([
     isAdmin ? Promise.resolve(null) : getActiveVideoAd(viewerId),
     viewerId ? db.select({ position: videoWatchHistory.lastPositionSeconds }).from(videoWatchHistory).where(and(eq(videoWatchHistory.userId, viewerId), eq(videoWatchHistory.videoId, video.id))).limit(1) : Promise.resolve([]),
-    db.select({ id: videos.id, title: videos.title, category: videos.category, isShort: videos.isShort, premiumOnly: videos.premiumOnly, viewCount: videos.viewCount, createdAt: videos.createdAt, thumbnailBlobPath: videos.thumbnailBlobPath, publisherName: authUsers.name, verifiedPublisherId: videoAdmins.userId, approvedPublisherId: videoPublishers.userId }).from(videos)
+    db.select({ id: videos.id, title: videos.title, category: videos.category, isShort: videos.isShort, premiumOnly: videos.premiumOnly, viewCount: videos.viewCount, createdAt: videos.createdAt, thumbnailBlobPath: videos.thumbnailBlobPath, publisherName: authUsers.name, publisherAvatarUrl: authUsers.image, verifiedPublisherId: videoAdmins.userId, approvedPublisherId: videoPublishers.userId }).from(videos)
       .leftJoin(authUsers, eq(videos.userId, authUsers.id))
       .leftJoin(videoAdmins, eq(videos.userId, videoAdmins.userId))
       .leftJoin(videoPublishers, eq(videos.userId, videoPublishers.userId))
@@ -65,6 +67,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
       ...item,
       ...(reactionCounts.get(item.id) ?? { likes: 0, dislikes: 0 }),
       publisherName: item.publisherName || 'cursory.click creator',
+      publisherAvatarUrl: item.publisherAvatarUrl,
       isVerifiedPublisher: Boolean(item.verifiedPublisherId || item.approvedPublisherId),
       commentCount: commentCounts.get(item.id) ?? 0,
       thumbnailUrl: item.thumbnailBlobPath ? `/api/videos/${item.id}/thumbnail` : null,
@@ -82,7 +85,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
         <div className="watch-details">
           <span className="section-kicker">{video.category}{video.isShort ? ' · SHORT' : ''}</span>
           <h1>{video.title}</h1>
-          <p className="watch-publisher">Published by <strong>{video.publisherName || 'cursory.click creator'}</strong>{(video.verifiedPublisherId || video.approvedPublisherId) && <BadgeCheck aria-label="Verified publisher" size={17} />}</p>
+          <p className="watch-publisher"><UserAvatar imageUrl={video.publisherAvatarUrl} name={video.publisherName || 'cursory.click creator'} className="watch-publisher-avatar" />Published by <strong>{video.publisherName || 'cursory.click creator'}</strong>{(video.verifiedPublisherId || video.approvedPublisherId) && <BadgeCheck aria-label="Verified publisher" size={17} />}</p>
           <p>{video.description}</p>
           <div className="watch-metadata"><span>{(video.viewCount + 1).toLocaleString()} views</span>{video.premiumOnly && <span className="video-premium-label"><LockKeyhole size={13} /> Premium</span>}</div>
         </div>
@@ -92,7 +95,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
         {recommendations.length ? <div className="video-grid watch-recommendation-grid">{recommendations.map((item) => <article className={`video-card${item.isShort ? ' short-video-card' : ''}`} key={item.id}>
           <Link href={`/watch/${item.id}`}>
             <div className="video-card-art">{item.thumbnailUrl ? <img src={item.thumbnailUrl} alt="" loading="lazy" /> : <video src={`/api/videos/${item.id}/stream#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" />}{item.isShort && <span className="video-short-label">SHORT</span>}<span className="video-play"><Play size={20} fill="currentColor" /></span></div>
-            <div className="video-card-body"><span className="video-avatar" aria-hidden="true"><Play size={13} fill="currentColor" /></span><div><h3>{item.title}</h3><p className="video-publisher">{item.publisherName}{item.isVerifiedPublisher && <BadgeCheck aria-label="Verified publisher" size={14} />}</p><p>{item.category} · {item.viewCount.toLocaleString()} views</p></div></div>
+            <div className="video-card-body"><UserAvatar imageUrl={item.publisherAvatarUrl} name={item.publisherName} className="video-publisher-avatar" /><div><h3>{item.title}</h3><p className="video-publisher">{item.publisherName}{item.isVerifiedPublisher && <BadgeCheck aria-label="Verified publisher" size={14} />}</p><p>{item.category} · {item.viewCount.toLocaleString()} views</p></div></div>
           </Link>
           <VideoActions videoId={item.id} title={item.title} commentCount={item.commentCount} commentsHref={`/watch/${item.id}#comments`} />
         </article>)}</div> : <p className="admin-footnote">More videos will appear here as the catalog grows.</p>}

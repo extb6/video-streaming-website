@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import { authorizeUserMutation, getActiveUser, isVideoAdmin } from '@/lib/access'
 import { getSubscriptionState } from '@/lib/monetization'
 import { db } from '@/lib/db'
 import { authUsers, videoComments } from '@/lib/admin-schema'
 import { videos } from '@/lib/videos'
+
+const replyAuthor = alias(authUsers, 'public_comment_reply_author')
 
 async function canViewPremiumVideo(userId: string | null, premiumOnly: boolean) {
   if (!premiumOnly) return true
@@ -20,10 +23,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const user = await getActiveUser(request)
   if (!(await canViewPremiumVideo(user?.id ?? null, video.premiumOnly))) return Response.json({ error: 'Premium membership required.' }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } })
   const [comments, totals] = await Promise.all([
-    db.select({ id: videoComments.id, body: videoComments.body, author: authUsers.name, createdAt: videoComments.createdAt }).from(videoComments).leftJoin(authUsers, eq(videoComments.userId, authUsers.id)).where(eq(videoComments.videoId, id)).orderBy(desc(videoComments.createdAt)).limit(50),
+    db.select({ id: videoComments.id, body: videoComments.body, author: authUsers.name, authorImage: authUsers.image, createdAt: videoComments.createdAt, adminReply: videoComments.adminReply, adminReplyBy: replyAuthor.name, adminReplyImage: replyAuthor.image, adminReplyAt: videoComments.adminReplyAt }).from(videoComments).leftJoin(authUsers, eq(videoComments.userId, authUsers.id)).leftJoin(replyAuthor, eq(videoComments.adminReplyBy, replyAuthor.id)).where(eq(videoComments.videoId, id)).orderBy(desc(videoComments.createdAt)).limit(50),
     db.select({ value: count() }).from(videoComments).where(eq(videoComments.videoId, id)),
   ])
-  return Response.json({ comments: comments.map((comment) => ({ ...comment, author: comment.author || 'cursory.click member', createdAt: comment.createdAt.toISOString() })), commentCount: totals[0]?.value ?? 0, authenticated: Boolean(user) }, { headers: { 'Cache-Control': 'private, no-store' } })
+  return Response.json({ comments: comments.map((comment) => ({ ...comment, author: comment.author || 'cursory.click member', adminReplyBy: comment.adminReplyBy || null, createdAt: comment.createdAt.toISOString(), adminReplyAt: comment.adminReplyAt?.toISOString() ?? null })), commentCount: totals[0]?.value ?? 0, authenticated: Boolean(user) }, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

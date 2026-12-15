@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import useSWR from 'swr'
+import { UserAvatar } from '@/components/user-avatar'
 
- type VideoComment = { id: string; body: string; author: string; createdAt: string }
+type VideoComment = { id: string; body: string; author: string; authorImage: string | null; createdAt: string; adminReply: string | null; adminReplyBy: string | null; adminReplyImage: string | null; adminReplyAt: string | null }
 type CommentsResponse = { comments: VideoComment[]; commentCount: number; authenticated: boolean }
 
 const fetcher = async (url: string): Promise<CommentsResponse> => {
@@ -56,8 +57,8 @@ export function VideoComments({ videoId }: { videoId: string }) {
     </form> : data ? <p className="video-comments-signin"><Link href={`/sign-in?redirectTo=${encodeURIComponent(`/watch/${videoId}#comments`)}`}>Sign in</Link> to join the conversation.</p> : null}
     {error && <p className="admin-alert" role="alert">{error.message}</p>}
     {isLoading ? <p className="admin-loading" role="status">Loading comments…</p> : data?.comments.length ? <ol className="video-comment-list">{data.comments.map((comment) => <li className="video-comment" key={comment.id}>
-      <span className="video-comment-avatar" aria-hidden="true">{comment.author.slice(0, 1).toUpperCase()}</span>
-      <div><div className="video-comment-meta"><strong>{comment.author}</strong><time dateTime={comment.createdAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(comment.createdAt))}</time></div><p>{comment.body}</p></div>
+      <UserAvatar imageUrl={comment.authorImage} name={comment.author} className="video-comment-avatar" />
+      <div className="video-comment-content"><div className="video-comment-meta"><strong>{comment.author}</strong><time dateTime={comment.createdAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(comment.createdAt))}</time></div><p>{comment.body}</p>{comment.adminReply && <div className="video-comment-reply"><div className="video-comment-meta"><UserAvatar imageUrl={comment.adminReplyImage} name={comment.adminReplyBy || 'Studio'} className="video-comment-reply-avatar" /><strong>{comment.adminReplyBy || 'Studio'}</strong><span className="video-comment-staff-label">Studio reply</span>{comment.adminReplyAt && <time dateTime={comment.adminReplyAt}>{new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(comment.adminReplyAt))}</time>}</div><p>{comment.adminReply}</p></div>}</div>
     </li>)}</ol> : data ? <p className="video-comments-empty">No comments yet. Start the conversation.</p> : null}
   </section>
 }

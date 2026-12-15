@@ -11,7 +11,7 @@ import { deleteKycDocument } from '@/lib/kyc-storage'
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const { id } = await params
-  const [user] = await db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email, emailVerified: authUsers.emailVerified, createdAt: authUsers.createdAt }).from(authUsers).where(eq(authUsers.id, id)).limit(1)
+  const [user] = await db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email, image: authUsers.image, emailVerified: authUsers.emailVerified, createdAt: authUsers.createdAt }).from(authUsers).where(eq(authUsers.id, id)).limit(1)
   if (!user) return Response.json({ error: 'Member not found.' }, { status: 404 })
   const [[wallet], [subscription], [status], [admin], transactions, history, paymentRequests] = await Promise.all([
     db.select({ balanceCents: videoWallets.balanceCents }).from(videoWallets).where(eq(videoWallets.userId, id)).limit(1),

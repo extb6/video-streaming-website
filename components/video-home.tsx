@@ -9,6 +9,9 @@ import { SignOutButton } from '@/components/sign-out-button'
 import { VideoAd, type VideoAdData } from '@/components/video-ad'
 import { VideoActions } from '@/components/video-actions'
 import { SocialFooter } from '@/components/social-footer'
+import { AnnouncementFeed } from '@/components/announcement-feed'
+import { UserAvatar } from '@/components/user-avatar'
+import type { Announcement } from '@/lib/announcement-types'
 
 function Brand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   return <a href="/" className="brand" aria-label={`${name} home`}><img className="brand-logo" src={logoUrl || '/cursory-mark.png'} alt="" /><span>{name}</span></a>
@@ -87,7 +90,7 @@ function VideoCard({ video }: { video: Video }) {
       <div className="video-card-body">
         <h2>{video.title}</h2>
         <div className="video-card-subline">
-          <p className="video-publisher">{video.publisherName}{video.isVerifiedPublisher && <BadgeCheck size={15} aria-label="Verified publisher" />}</p>
+          <p className="video-publisher"><span className="video-publisher-identity"><UserAvatar imageUrl={video.publisherAvatarUrl} name={video.publisherName} className="video-publisher-avatar" /><span>{video.publisherName}</span>{video.isVerifiedPublisher && <BadgeCheck size={15} aria-label="Verified publisher" />}</span></p>
           <p className="video-card-metadata">{video.category} · {formatViewCount(video.viewCount)} views · {formatPublishedDate(video.createdAt)}</p>
         </div>
       </div>
@@ -98,7 +101,7 @@ function VideoCard({ video }: { video: Video }) {
 
 type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
 
-export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, publishedVideoId, shortsOnly = false }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; publishedVideoId?: string; shortsOnly?: boolean }) {
+export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialAnnouncements, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, viewerImageUrl, publishedVideoId, shortsOnly = false }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialAnnouncements: Announcement[]; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; viewerImageUrl: string | null; publishedVideoId?: string; shortsOnly?: boolean }) {
   const { data: notificationData } = useSWR<{ unreadCount: number }>(isAuthenticated ? '/api/account/notifications' : null, async (url: string) => { const response = await fetch(url); if (!response.ok) throw new Error('Could not load notifications.'); return response.json() }, { refreshInterval: 30000 })
   const { data } = useSWR<{ videos: Video[]; categories: string[]; available: boolean; ad: VideoAdData | null; settings: CatalogSettings }>('/api/videos', async (url: string) => {
     const response = await fetch(url)
@@ -133,7 +136,7 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
         {isAuthenticated && <a className="icon-button notification-nav-button" href="/account#notifications" aria-label={`Notifications${notificationData?.unreadCount ? `, ${notificationData.unreadCount} unread` : ''}`} title="Notifications"><Bell size={20} aria-hidden="true" />{Boolean(notificationData?.unreadCount) && <span className="notification-nav-count">{notificationData!.unreadCount > 99 ? '99+' : notificationData!.unreadCount}</span>}</a>}
         <button className="icon-button menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button>
         {isAdmin && <a className="upload-button topbar-create-button" href="/admin/upload" aria-label="Upload a video"><Upload size={18} /><span>Create</span></a>}
-        {isAuthenticated ? <details className="profile-menu"><summary className="profile-trigger" aria-label="Open profile menu"><span className="profile-avatar">{(viewerName || viewerEmail || 'V').slice(0, 1).toUpperCase()}</span><span className="profile-trigger-copy"><strong>{viewerName || 'Your profile'}</strong><small>{isAdmin ? 'Studio account' : 'Member account'}</small></span><ChevronDown size={16} /></summary><div className="profile-dropdown"><div className="profile-dropdown-intro"><strong>{viewerName || 'Member'}</strong><span>{viewerEmail}</span></div><a href="/account"><UserRound size={16} /> Your account</a><a href="/account#notifications"><Bell size={16} /> Notifications</a>{isAdmin && <a href="/admin"><Sparkles size={16} /> Studio dashboard</a>}<SignOutButton className="profile-signout" /></div></details> : null}
+        {isAuthenticated ? <details className="profile-menu"><summary className="profile-trigger" aria-label="Open profile menu"><UserAvatar imageUrl={viewerImageUrl} name={viewerName || viewerEmail || 'Viewer'} className="profile-avatar" /><span className="profile-trigger-copy"><strong>{viewerName || 'Your profile'}</strong><small>{isAdmin ? 'Studio account' : 'Member account'}</small></span><ChevronDown size={16} /></summary><div className="profile-dropdown"><div className="profile-dropdown-intro"><strong>{viewerName || 'Member'}</strong><span>{viewerEmail}</span></div><a href="/account"><UserRound size={16} /> Your account</a><a href="/account#notifications"><Bell size={16} /> Notifications</a>{isAdmin && <a href="/admin"><Sparkles size={16} /> Studio dashboard</a>}<SignOutButton className="profile-signout" /></div></details> : null}
       </div>
     </header>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Main navigation">
@@ -146,6 +149,7 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
       {publishedVideo && <div className="publish-success" role="status"><strong>Published successfully</strong><span>{publishedVideo.title} is now live on {settings.projectName}.</span><a href={`/watch/${publishedVideo.id}`}>Watch video</a></div>}
+      <AnnouncementFeed initialAnnouncements={initialAnnouncements} />
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
       <section className="browse-section" id="videos" aria-label="Videos">
         <VideoAd ad={ad} />

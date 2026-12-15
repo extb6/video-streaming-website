@@ -185,7 +185,21 @@ export const videoComments = pgTable('video_comments', {
   videoId: text('video_id').notNull(),
   userId: text('user_id').notNull(),
   body: varchar('body', { length: 2000 }).notNull(),
+  adminReply: text('admin_reply'),
+  adminReplyBy: text('admin_reply_by'),
+  adminReplyAt: timestamp('admin_reply_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoAnnouncements = pgTable('video_announcements', {
+  id: text('id').primaryKey(),
+  title: varchar('title', { length: 120 }).notNull(),
+  body: varchar('body', { length: 2000 }).notNull(),
+  isPinned: boolean('is_pinned').notNull().default(false),
+  isPublished: boolean('is_published').notNull().default(true),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 export const videoKycSubmissions = pgTable('video_kyc_submissions', {
