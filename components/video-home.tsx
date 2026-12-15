@@ -136,9 +136,10 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     </header>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-mobile-top"><Brand name={settings.projectName} logoUrl={settings.logoUrl} /><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={20} /></button></div>
-      <nav className="sidebar-section"><a className="side-link active" href="#browse" onClick={() => chooseCategory('All videos')}><Home size={20} fill="currentColor" /> Home</a><a className="side-link" href="#browse" onClick={() => setMenuOpen(false)}><Compass size={20} /> Explore</a><a className="side-link" href="/shorts" onClick={() => setMenuOpen(false)}><Play size={20} /> Shorts</a>{isAuthenticated ? <a className="side-link" href="/account" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Your account</a> : <a className="side-link" href="/sign-in" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Sign in</a>}{isAdmin && <><a className="side-link" href="/admin" onClick={() => setMenuOpen(false)}><Home size={20} /> Admin</a><a className="side-link" href="/admin/upload" onClick={() => setMenuOpen(false)}><Upload size={20} /> Upload</a></>}</nav>
+      <nav className="sidebar-section"><a className="side-link active" href="#browse" onClick={() => chooseCategory('All videos')}><Home size={20} fill="currentColor" /> Home</a><a className="side-link" href="#browse" onClick={() => setMenuOpen(false)}><Compass size={20} /> Explore</a><a className="side-link" href="/shorts" onClick={() => setMenuOpen(false)}><Play size={20} /> Shorts</a>{isAuthenticated ? <a className="side-link" href="/account" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Your account</a> : <><a className="side-link" href="/sign-in" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Sign in</a><a className="side-link" href="/register" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Create account</a></>}{isAdmin && <><a className="side-link" href="/admin" onClick={() => setMenuOpen(false)}><Home size={20} /> Admin</a><a className="side-link" href="/admin/upload" onClick={() => setMenuOpen(false)}><Upload size={20} /> Upload</a></>}</nav>
       <div className="sidebar-section"><h2>Explore</h2>{categories.map((item) => <button key={item} className={`side-link category-link${category === item ? ' active' : ''}`} type="button" onClick={() => chooseCategory(item)}><Clapperboard size={19} />{item}</button>)}</div>
       <div className="sidebar-footer">{settings.tagline}<br />© 2026 {settings.projectName}{settings.supportEmail && <><br /><a href={`mailto:${settings.supportEmail}`}>Contact support</a></>}</div>
+      <div className="sidebar-social"><SocialFooter siteName={settings.projectName} /></div>
     </aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
@@ -150,6 +151,5 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
         {visibleVideos.length < catalogVideos.length && <div className="catalog-more-wrap"><button className="admin-secondary-button" type="button" onClick={() => setPage((value) => value + 1)}>Show more videos</button></div>}
       </section>
     </main>
-    <footer className="site-footer"><div><strong>{settings.projectName}</strong><span>Stories worth watching. Share one you love.</span></div><SocialFooter siteName={settings.projectName} /></footer>
   </div>
 }
