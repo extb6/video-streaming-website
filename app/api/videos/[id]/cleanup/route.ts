@@ -1,8 +1,8 @@
-import { del, list } from '@vercel/blob'
 import { and, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videos } from '@/lib/videos'
+import { deleteVideoAssets } from '@/lib/video-storage'
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await authorizeMutation(request)
@@ -13,13 +13,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!video) return Response.json({ error: 'Upload draft not found' }, { status: 404 })
 
   try {
-    const paths = [video.blobPath, ...(video.thumbnailBlobPath ? [video.thumbnailBlobPath] : [])]
-    const existingPaths = await Promise.all(paths.map(async (pathname) => {
-      const { blobs } = await list({ prefix: pathname, limit: 2 })
-      return blobs.some((blob) => blob.pathname === pathname) ? pathname : null
-    }))
-    const blobsToDelete = existingPaths.filter((pathname): pathname is string => pathname !== null)
-    if (blobsToDelete.length) await del(blobsToDelete)
+    await deleteVideoAssets([video.blobPath, video.thumbnailBlobPath])
 
     await db.delete(videos).where(and(eq(videos.id, id), eq(videos.userId, user.id), eq(videos.published, false)))
     return Response.json({ success: true })

@@ -1,9 +1,9 @@
-import { del, list } from '@vercel/blob'
 import { and, eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videoCategories } from '@/lib/admin-schema'
 import { videos } from '@/lib/videos'
+import { deleteVideoAssets } from '@/lib/video-storage'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await authorizeMutation(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -48,14 +48,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!video) return Response.json({ error: 'Video not found.' }, { status: 404 })
   await db.update(videos).set({ published: false }).where(eq(videos.id, id))
   try {
-    const { blobs } = await list({ prefix: video.blobPath, limit: 2 })
-    const storedBlob = blobs.find((blob) => blob.pathname === video.blobPath)
-    if (storedBlob) await del(storedBlob.url)
-    if (video.thumbnailBlobPath) {
-      const { blobs: thumbnails } = await list({ prefix: video.thumbnailBlobPath, limit: 2 })
-      const thumbnail = thumbnails.find((blob) => blob.pathname === video.thumbnailBlobPath)
-      if (thumbnail) await del(thumbnail.url)
-    }
+    await deleteVideoAssets([video.blobPath, video.thumbnailBlobPath])
   } catch (error) {
     console.error('Could not remove video file', error)
     return Response.json({ error: 'The video file could not be removed. The video is unpublished; try again.' }, { status: 502 })

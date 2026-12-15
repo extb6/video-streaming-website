@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { del } from '@vercel/blob'
 import { and, count, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
 import { authUsers, videoAdmins, videoMemberStatus, videoNotifications, videoPaymentRequests, videoReactions, videoSubscriptions, videoWallets, videoWalletTransactions, videoWatchHistory } from '@/lib/admin-schema'
 import { videos } from '@/lib/videos'
+import { deleteVideoAssets } from '@/lib/video-storage'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -105,7 +105,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (admin) return Response.json({ error: 'Remove administrator access before deleting this account.' }, { status: 409 })
   const ownedVideos = await db.select({ id: videos.id, blobPath: videos.blobPath, thumbnailBlobPath: videos.thumbnailBlobPath }).from(videos).where(eq(videos.userId, id))
   try {
-    if (ownedVideos.length) await del(ownedVideos.flatMap((video) => [video.blobPath, ...(video.thumbnailBlobPath ? [video.thumbnailBlobPath] : [])]))
+    if (ownedVideos.length) await deleteVideoAssets(ownedVideos.flatMap((video) => [video.blobPath, video.thumbnailBlobPath]))
   } catch (error) {
     console.error('Could not remove member video files', error)
     return Response.json({ error: 'Video files could not be removed. The account was not deleted.' }, { status: 502 })
