@@ -2,7 +2,7 @@ import 'server-only'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { eq } from 'drizzle-orm'
-import { authUsers, videoAdmins, videoMemberStatus } from '@/lib/admin-schema'
+import { authUsers, videoAdmins, videoMemberStatus, videoPublishers } from '@/lib/admin-schema'
 
 export async function isUserSuspended(userId: string) {
   try {
@@ -32,6 +32,17 @@ export async function isVideoAdmin(userId: string) {
     return Boolean(admin)
   } catch (error) {
     console.error('Could not check video administrator permissions', error)
+    return false
+  }
+}
+
+export async function isVideoPublisher(userId: string) {
+  try {
+    if (await isUserSuspended(userId)) return false
+    const [publisher] = await db.select({ userId: videoPublishers.userId }).from(videoPublishers).where(eq(videoPublishers.userId, userId)).limit(1)
+    return Boolean(publisher)
+  } catch (error) {
+    console.error('Could not check publisher permissions', error)
     return false
   }
 }

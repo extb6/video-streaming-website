@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { and, count, eq, gte, inArray, sql } from 'drizzle-orm'
-import { authorizeMutation, getActiveUser } from '@/lib/access'
+import { authorizeUserMutation, getActiveUser, isVideoAdmin, isVideoPublisher } from '@/lib/access'
 import { getActiveVideoAd } from '@/lib/monetization'
 import { db } from '@/lib/db'
 import { getPublishedVideos, getVideoCategories, videos } from '@/lib/videos'
@@ -16,8 +16,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const user = await authorizeMutation(request)
+  const user = await authorizeUserMutation(request)
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!(await isVideoPublisher(user.id)) && !(await isVideoAdmin(user.id))) return Response.json({ error: 'Approved publisher access is required to upload videos.' }, { status: 403 })
 
   const categories = await getVideoCategories()
   if (!categories.length) return Response.json({ error: 'Video categories are unavailable.' }, { status: 503 })
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
 
   const record = input as Record<string, unknown>
   const { videos: requestedVideos, description, category } = record
+  if ('isShort' in record && typeof record.isShort !== 'boolean') return Response.json({ error: 'Choose a valid video format.' }, { status: 400 })
+  const isShort = record.isShort === true
   if (!Array.isArray(requestedVideos) || requestedVideos.length < 1 || requestedVideos.length > MAX_VIDEO_UPLOADS_PER_DAY) {
     return Response.json({ error: `Choose between 1 and ${MAX_VIDEO_UPLOADS_PER_DAY} videos per batch.` }, { status: 400 })
   }
@@ -65,6 +68,7 @@ export async function POST(request: Request) {
       thumbnailPath,
       blobPath: toSupabaseVideoReference(videoPath),
       thumbnailBlobPath: toSupabaseVideoReference(thumbnailPath),
+      isShort,
     }
   })
 
@@ -79,7 +83,7 @@ export async function POST(request: Request) {
       const [recent] = await tx.select({ value: count() }).from(videos).where(and(eq(videos.userId, user.id), gte(videos.createdAt, new Date(Date.now() - 86400000))))
       if (recent.value + drafts.length > MAX_VIDEO_UPLOADS_PER_DAY) return 'LIMIT_REACHED'
 
-      await tx.insert(videos).values(drafts.map(({ id, title, description: videoDescription, category: videoCategory, mimeType, blobPath, thumbnailBlobPath }) => ({
+      await tx.insert(videos).values(drafts.map(({ id, title, description: videoDescription, category: videoCategory, mimeType, blobPath, thumbnailBlobPath, isShort }) => ({
         id,
         userId: user.id,
         title,
@@ -88,6 +92,7 @@ export async function POST(request: Request) {
         mimeType,
         blobPath,
         thumbnailBlobPath,
+        isShort,
         published: false,
       })))
       return 'CREATED'

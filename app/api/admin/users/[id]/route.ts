@@ -1,11 +1,12 @@
-import { randomUUID } from 'node:crypto'
 import { and, count, desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { getAdminUser } from '@/lib/admin-auth'
 import { db } from '@/lib/db'
-import { authUsers, videoAdmins, videoMemberStatus, videoNotifications, videoPaymentRequests, videoReactions, videoSubscriptions, videoWallets, videoWalletTransactions, videoWatchHistory } from '@/lib/admin-schema'
+import { authUsers, videoAdmins, videoKycSubmissions, videoMemberStatus, videoNotifications, videoPaymentRequests, videoPublisherRequests, videoPublishers, videoReactions, videoSubscriptions, videoWallets, videoWalletTransactions, videoWatchHistory } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 import { videos } from '@/lib/videos'
 import { deleteVideoAssets } from '@/lib/video-storage'
+import { deleteKycDocument } from '@/lib/kyc-storage'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
@@ -83,7 +84,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         } else {
           await tx.update(videoSubscriptions).set({ status: 'canceled', currentPeriodEnd: now, updatedAt: now }).where(eq(videoSubscriptions.userId, id))
         }
-        await tx.insert(videoNotifications).values({ id: randomUUID(), userId: id, title: values.premium ? 'Premium access granted' : 'Premium access updated', body: values.premium ? 'An administrator granted one month of Premium access.' : 'Your Premium membership was ended by an administrator.', actionUrl: '/account/subscription', createdAt: now })
       }
     })
   } catch (error) {
@@ -91,6 +91,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     console.error('Could not update member details', error)
     return Response.json({ error: 'Could not update member details.' }, { status: 500 })
   }
+  if (hasPremiumChange) await notifyUser(id, 'premium_access_changed', { detail: values.premium === true ? 'An administrator granted one month of Premium access.' : 'Your Premium membership was ended by an administrator.' }, '/account/subscription')
   return Response.json({ success: true })
 }
 
@@ -104,11 +105,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const [admin] = await db.select({ userId: videoAdmins.userId }).from(videoAdmins).where(eq(videoAdmins.userId, id)).limit(1)
   if (admin) return Response.json({ error: 'Remove administrator access before deleting this account.' }, { status: 409 })
   const ownedVideos = await db.select({ id: videos.id, blobPath: videos.blobPath, thumbnailBlobPath: videos.thumbnailBlobPath }).from(videos).where(eq(videos.userId, id))
+  const [kyc] = await db.select({ documentPath: videoKycSubmissions.documentPath }).from(videoKycSubmissions).where(eq(videoKycSubmissions.userId, id)).limit(1)
   try {
     if (ownedVideos.length) await deleteVideoAssets(ownedVideos.flatMap((video) => [video.blobPath, video.thumbnailBlobPath]))
+    if (kyc?.documentPath) await deleteKycDocument(kyc.documentPath)
   } catch (error) {
-    console.error('Could not remove member video files', error)
-    return Response.json({ error: 'Video files could not be removed. The account was not deleted.' }, { status: 502 })
+    console.error('Could not remove member files', error)
+    return Response.json({ error: 'Member files could not be removed. The account was not deleted.' }, { status: 502 })
   }
   await db.transaction(async (tx) => {
     await tx.delete(videoWatchHistory).where(eq(videoWatchHistory.userId, id))
@@ -118,6 +121,9 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     await tx.delete(videoWallets).where(eq(videoWallets.userId, id))
     await tx.delete(videoSubscriptions).where(eq(videoSubscriptions.userId, id))
     await tx.delete(videoMemberStatus).where(eq(videoMemberStatus.userId, id))
+    await tx.delete(videoKycSubmissions).where(eq(videoKycSubmissions.userId, id))
+    await tx.delete(videoPublisherRequests).where(eq(videoPublisherRequests.userId, id))
+    await tx.delete(videoPublishers).where(eq(videoPublishers.userId, id))
     await tx.delete(videoReactions).where(eq(videoReactions.userId, id))
     if (ownedVideos.length) {
       await tx.delete(videoReactions).where(inArray(videoReactions.videoId, ownedVideos.map((video) => video.id)))

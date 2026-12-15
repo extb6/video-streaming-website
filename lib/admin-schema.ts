@@ -1,4 +1,6 @@
-import { boolean, char, integer, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { boolean, char, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+
+export type PremiumPlan = { id: string; name: string; monthlyPriceCents: number; yearlyDiscountCents: number }
 
 export const authUsers = pgTable('user', {
   id: text('id').primaryKey(),
@@ -41,9 +43,15 @@ export const videoAds = pgTable('video_ads', {
 
 export const videoPaymentSettings = pgTable('video_payment_settings', {
   id: integer('id').primaryKey().default(1),
-  planName: varchar('plan_name', { length: 80 }).notNull().default('Frame Premium'),
+  planName: varchar('plan_name', { length: 80 }).notNull().default('cursory.click Premium'),
   currency: char('currency', { length: 3 }).notNull().default('USD'),
-  priceCents: integer('price_cents').notNull().default(999),
+  priceCents: integer('price_cents').notNull().default(280),
+  plans: jsonb('plans').$type<PremiumPlan[]>().notNull().default([
+    { id: 'starter', name: 'Starter', monthlyPriceCents: 280, yearlyDiscountCents: 600 },
+    { id: 'creator', name: 'Creator', monthlyPriceCents: 1189, yearlyDiscountCents: 2000 },
+    { id: 'pro', name: 'Pro', monthlyPriceCents: 2499, yearlyDiscountCents: 4800 },
+    { id: 'studio', name: 'Studio', monthlyPriceCents: 4999, yearlyDiscountCents: 12000 },
+  ]),
   paymentInstructions: text('payment_instructions').notNull().default(''),
   paymentUrl: text('payment_url'),
   supportEmail: varchar('support_email', { length: 254 }),
@@ -56,6 +64,8 @@ export const videoPaymentRequests = pgTable('video_payment_requests', {
   userId: text('user_id').notNull(),
   amountCents: integer('amount_cents').notNull(),
   currency: char('currency', { length: 3 }).notNull(),
+  planName: varchar('plan_name', { length: 80 }).notNull().default('Starter'),
+  billingInterval: varchar('billing_interval', { length: 10 }).notNull().default('monthly'),
   paymentReference: varchar('payment_reference', { length: 200 }).notNull(),
   status: text('status').notNull().default('pending'),
   verifiedBy: text('verified_by'),
@@ -107,6 +117,19 @@ export const videoNotifications = pgTable('video_notifications', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+export const videoNotificationTemplates = pgTable('video_notification_templates', {
+  eventKey: varchar('event_key', { length: 64 }).primaryKey(),
+  label: varchar('label', { length: 120 }).notNull(),
+  inAppEnabled: boolean('in_app_enabled').notNull().default(true),
+  emailEnabled: boolean('email_enabled').notNull().default(true),
+  titleTemplate: varchar('title_template', { length: 120 }).notNull(),
+  bodyTemplate: varchar('body_template', { length: 2000 }).notNull(),
+  emailSubjectTemplate: varchar('email_subject_template', { length: 200 }).notNull(),
+  emailBodyTemplate: text('email_body_template').notNull(),
+  updatedBy: text('updated_by'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 export const videoSiteSettings = pgTable('video_site_settings', {
   id: smallint('id').primaryKey().default(1),
   projectName: varchar('project_name', { length: 80 }).notNull(),
@@ -116,6 +139,13 @@ export const videoSiteSettings = pgTable('video_site_settings', {
   supportEmail: varchar('support_email', { length: 254 }),
   videosPerRow: integer('videos_per_row').notNull().default(4),
   videosPerPage: integer('videos_per_page').notNull().default(24),
+  seoTitle: varchar('seo_title', { length: 70 }).notNull().default('cursory.click — Stories worth watching'),
+  seoDescription: varchar('seo_description', { length: 300 }).notNull().default('Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.'),
+  seoKeywords: varchar('seo_keywords', { length: 1200 }).notNull().default('video streaming, independent creators, stories, watch videos, short films'),
+  seoSocialTitle: varchar('seo_social_title', { length: 70 }).notNull().default('Stories worth watching | cursory.click'),
+  seoSocialDescription: varchar('seo_social_description', { length: 300 }).notNull().default('A home for remarkable videos and the creators who make them. Discover your next story on cursory.click.'),
+  seoImageUrl: text('seo_image_url').notNull().default('/seo-banner.png'),
+  canonicalUrl: varchar('canonical_url', { length: 2048 }).notNull().default(''),
   updatedBy: text('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -149,3 +179,45 @@ export const videoReactions = pgTable('video_reactions', {
   reaction: text('reaction').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.userId, table.videoId] })])
+
+export const videoComments = pgTable('video_comments', {
+  id: text('id').primaryKey(),
+  videoId: text('video_id').notNull(),
+  userId: text('user_id').notNull(),
+  body: varchar('body', { length: 2000 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoKycSubmissions = pgTable('video_kyc_submissions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  legalName: text('legal_name').notNull(),
+  countryCode: char('country_code', { length: 2 }).notNull(),
+  idType: text('id_type').notNull(),
+  documentPath: text('document_path'),
+  status: text('status').notNull().default('pending'),
+  reviewNote: varchar('review_note', { length: 500 }),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoPublisherRequests = pgTable('video_publisher_requests', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  bio: varchar('bio', { length: 1000 }).notNull().default(''),
+  status: text('status').notNull().default('pending'),
+  reviewNote: varchar('review_note', { length: 500 }),
+  reviewedBy: text('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const videoPublishers = pgTable('video_publishers', {
+  userId: text('user_id').primaryKey(),
+  approvedBy: text('approved_by').notNull(),
+  approvedAt: timestamp('approved_at', { withTimezone: true }).notNull().defaultNow(),
+})

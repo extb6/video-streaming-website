@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { VideoAd, type VideoAdData } from '@/components/video-ad'
 
-export function WatchPlayer({ videoId, initialPosition = 0, isSignedIn, ad }: { videoId: string; initialPosition?: number; isSignedIn: boolean; ad: VideoAdData | null }) {
+export function WatchPlayer({ videoId, initialPosition = 0, isShort = false, ad }: { videoId: string; initialPosition?: number; isShort?: boolean; ad: VideoAdData | null }) {
   const lastSavedPosition = useRef(0)
   const restoredPosition = useRef(false)
   const [secondsToSkip, setSecondsToSkip] = useState(ad ? 5 : 0)
@@ -31,7 +31,8 @@ export function WatchPlayer({ videoId, initialPosition = 0, isSignedIn, ad }: { 
 
   return <>
     <video
-      className="watch-player"
+      className={`watch-player${isShort ? ' watch-player-short' : ''}`}
+      controlsList="nodownload"
       controls
       preload="metadata"
       src={`/api/videos/${videoId}/stream`}
@@ -48,8 +49,5 @@ export function WatchPlayer({ videoId, initialPosition = 0, isSignedIn, ad }: { 
       onPause={(event) => saveProgress(event.currentTarget, true)}
       onEnded={(event) => saveProgress(event.currentTarget, true)}
     >Your browser does not support video playback.</video>
-    <div className="download-actions">
-      {isSignedIn ? <a className="download-link" href={`/api/videos/${videoId}/stream?download=1`}>Download video</a> : <a className="download-link" href={`/sign-in?redirectTo=${encodeURIComponent(`/watch/${videoId}`)}`}>Sign in to download</a>}
-    </div>
   </>
 }

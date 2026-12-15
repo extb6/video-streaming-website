@@ -8,10 +8,10 @@ type SiteSettings = { projectName: string; tagline: string; description: string;
 type SmtpSettings = { host: string; port: number; secure: boolean; username: string; fromName: string; fromEmail: string; passwordSet: boolean; updatedAt: string } | null
 const fetchJson = async (url: string) => { const response = await fetch(url); if (!response.ok) throw new Error('Could not load settings.'); return response.json() }
 
-export function AdminPlatformSettings() {
-  const { data: siteData, error: siteError, mutate: mutateSite } = useSWR<{ settings: SiteSettings | null }>('/api/admin/settings/site', fetchJson)
-  const { data: smtpData, error: smtpError, mutate: mutateSmtp } = useSWR<{ settings: SmtpSettings }>('/api/admin/settings/email', fetchJson)
-  const [site, setSite] = useState<SiteSettings>({ projectName: 'Frame', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with Frame Premium.', logoUrl: null, supportEmail: null, videosPerRow: 4, videosPerPage: 24 })
+export function AdminPlatformSettings({ section }: { section: 'site' | 'email' }) {
+  const { data: siteData, error: siteError, mutate: mutateSite } = useSWR<{ settings: SiteSettings | null }>(section === 'site' ? '/api/admin/settings/site' : null, fetchJson)
+  const { data: smtpData, error: smtpError, mutate: mutateSmtp } = useSWR<{ settings: SmtpSettings }>(section === 'email' ? '/api/admin/settings/email' : null, fetchJson)
+  const [site, setSite] = useState<SiteSettings>({ projectName: 'cursory.click', tagline: 'Stories worth watching', description: 'Discover stories, save your watch history, and enjoy ad-free viewing with cursory.click Premium.', logoUrl: null, supportEmail: null, videosPerRow: 4, videosPerPage: 24 })
   const [smtp, setSmtp] = useState({ host: '', port: '587', secure: false, username: '', password: '', fromName: '', fromEmail: '' })
   const [testEmail, setTestEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,7 @@ export function AdminPlatformSettings() {
   return <div className="platform-settings-stack">
     {(formError || siteError || smtpError) && <p className="admin-alert" role="alert">{formError || siteError?.message || smtpError?.message}</p>}
     {message && <p className="admin-success" role="status">{message}</p>}
-    <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Project identity</h2><p>Control the public brand and how many videos appear in the catalog.</p></div><Building2 size={18} /></div>
+    {section === 'site' ? <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Project identity</h2><p>Control the public brand and how many videos appear in the catalog.</p></div><Building2 size={18} /></div>
       <form className="creator-form admin-platform-form" onSubmit={saveSite}>
         <div className="admin-form-grid"><label>Project name<input value={site.projectName} onChange={(event) => setSite({ ...site, projectName: event.target.value })} maxLength={80} required /></label><label>Support email<input type="email" value={site.supportEmail ?? ''} onChange={(event) => setSite({ ...site, supportEmail: event.target.value || null })} maxLength={254} /></label></div>
         <label>Tagline<input value={site.tagline} onChange={(event) => setSite({ ...site, tagline: event.target.value })} maxLength={160} required /></label>
@@ -65,8 +65,7 @@ export function AdminPlatformSettings() {
         <div className="admin-form-grid"><label>Videos per row<input type="number" min="1" max="6" value={site.videosPerRow} onChange={(event) => setSite({ ...site, videosPerRow: Number(event.target.value) })} required /></label><label>Videos per page<input type="number" min="4" max="100" value={site.videosPerPage} onChange={(event) => setSite({ ...site, videosPerPage: Number(event.target.value) })} required /></label></div>
         <button className="admin-primary-button" disabled={busy}><Save size={16} />Save project settings</button>
       </form>
-    </section>
-    <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Email delivery</h2><p>SMTP credentials are encrypted at rest and never returned to the browser.</p></div><Mail size={18} /></div>
+    </section> : <section className="admin-panel"><div className="admin-panel-heading"><div><h2>Email delivery</h2><p>SMTP credentials are encrypted at rest and never returned to the browser.</p></div><Mail size={18} /></div>
       <form className="creator-form admin-platform-form" onSubmit={saveSmtp}>
         <div className="admin-form-grid"><label>SMTP host<input value={smtp.host} onChange={(event) => setSmtp({ ...smtp, host: event.target.value })} maxLength={255} required placeholder="smtp.example.com" /></label><label>Port<input type="number" value={smtp.port} onChange={(event) => setSmtp({ ...smtp, port: event.target.value })} min="1" max="65535" required /></label></div>
         <label className="admin-checkbox"><input type="checkbox" checked={smtp.secure} onChange={(event) => setSmtp({ ...smtp, secure: event.target.checked })} /><span><strong>Use implicit TLS</strong><small>Commonly enabled for port 465. For STARTTLS ports, leave unchecked.</small></span></label>
@@ -76,6 +75,6 @@ export function AdminPlatformSettings() {
       </form>
       <div className="smtp-test-row"><label>Send a test email<input type="email" value={testEmail} onChange={(event) => setTestEmail(event.target.value)} required placeholder="you@example.com" /></label><button className="admin-secondary-button" type="button" disabled={busy || !testEmail} onClick={() => void testSmtp()}><Send size={15} />Test email</button></div>
       {emailMessage && <p className="admin-success" role="status">{emailMessage}</p>}
-    </section>
+    </section>}
   </div>
 }

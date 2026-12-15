@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X } from 'lucide-react'
+import { Activity, BadgeCheck, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
 import { useState } from 'react'
 
@@ -12,6 +12,7 @@ const navigation = [
   { href: '/account/history', label: 'Watch history', icon: Clock3 },
   { href: '/account/subscription', label: 'Subscription', icon: CreditCard },
   { href: '/account/settings', label: 'Account settings', icon: Settings2 },
+  { href: '/account/creator', label: 'Publisher access', icon: BadgeCheck },
 ]
 
 export function AccountShell({ children, name, email, projectName, logoUrl }: { children: ReactNode; name: string; email: string; projectName: string; logoUrl: string | null }) {

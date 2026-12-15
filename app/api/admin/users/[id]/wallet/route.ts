@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { authorizeMutation } from '@/lib/access'
 import { db } from '@/lib/db'
-import { authUsers, videoNotifications, videoWallets, videoWalletTransactions } from '@/lib/admin-schema'
+import { authUsers, videoWallets, videoWalletTransactions } from '@/lib/admin-schema'
+import { notifyUser } from '@/lib/notifications'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const actor = await authorizeMutation(request)
@@ -27,9 +28,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (balanceAfterCents < 0) return null
     await tx.update(videoWallets).set({ balanceCents: balanceAfterCents, updatedAt: now }).where(eq(videoWallets.userId, userId))
     await tx.insert(videoWalletTransactions).values({ id: randomUUID(), userId, actorId: actor.id, kind: adjustmentCents > 0 ? 'admin_credit' : 'admin_debit', amountCents: adjustmentCents, balanceAfterCents, note: note || null, createdAt: now })
-    await tx.insert(videoNotifications).values({ id: randomUUID(), userId, title: adjustmentCents > 0 ? 'Wallet credited' : 'Wallet adjusted', body: `${new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' }).format(Math.abs(adjustmentCents) / 100)} was ${adjustmentCents > 0 ? 'added to' : 'deducted from'} your account balance.${note ? ` Note: ${note}` : ''}`, actionUrl: '/account/subscription', createdAt: now })
     return balanceAfterCents
   })
   if (result === null) return Response.json({ error: 'This adjustment would make the wallet balance negative.' }, { status: 409 })
+  await notifyUser(userId, 'wallet_adjusted', { amount: new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' }).format(Math.abs(adjustmentCents) / 100), direction: adjustmentCents > 0 ? 'added to' : 'deducted from', detail: note ? `Note: ${note}` : '' }, '/account/subscription')
   return Response.json({ success: true, balanceCents: result })
 }

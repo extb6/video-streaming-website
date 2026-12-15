@@ -1,14 +1,16 @@
 import { head } from '@vercel/blob'
 import { and, eq } from 'drizzle-orm'
-import { authorizeMutation } from '@/lib/access'
+import { authorizeUserMutation, isVideoAdmin, isVideoPublisher } from '@/lib/access'
 import { db } from '@/lib/db'
 import { videos } from '@/lib/videos'
+import { notifyUser } from '@/lib/notifications'
 import { MAX_VIDEO_SIZE_BYTES, MIN_VIDEO_SIZE_BYTES } from '@/lib/video-upload'
 import { createVideoStorageAdminClient, toSupabaseVideoPath, VIDEO_STORAGE_BUCKET } from '@/lib/video-storage'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await authorizeMutation(request)
+  const user = await authorizeUserMutation(request)
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!(await isVideoPublisher(user.id)) && !(await isVideoAdmin(user.id))) return Response.json({ error: 'Approved publisher access is required to publish videos.' }, { status: 403 })
   const { id } = await params
   const [video] = await db.select().from(videos).where(and(eq(videos.id, id), eq(videos.userId, user.id))).limit(1)
   if (!video) return Response.json({ error: 'Not found' }, { status: 404 })
@@ -36,6 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
     await db.update(videos).set({ published: true }).where(and(eq(videos.id, id), eq(videos.userId, user.id)))
+    await notifyUser(user.id, 'video_published', { title: video.title }, `/watch/${video.id}`)
     return Response.json({ success: true })
   } catch (error) { console.error('Publishing failed', error); return Response.json({ error: 'Could not publish video' }, { status: 400 }) }
 }
