@@ -5,6 +5,7 @@ import { getActiveVideoAd } from '@/lib/monetization'
 import { db } from '@/lib/db'
 import { getPublishedVideos, getVideoCategories, videos } from '@/lib/videos'
 import { videoCategories } from '@/lib/admin-schema'
+import { createVideoStorageAdminClient, getResumableUploadEndpoint, toSupabaseVideoReference, VIDEO_STORAGE_BUCKET } from '@/lib/video-storage'
 
 export async function GET(request: Request) {
   const result = await getPublishedVideos()
@@ -24,8 +25,9 @@ export async function POST(request: Request) {
   const { title, description, category, mimeType } = input as Record<string, unknown>
   if (typeof title !== 'string' || !title.trim() || title.length > 120 || typeof description !== 'string' || description.length > 2000 || typeof category !== 'string' || !categories.includes(category) || (mimeType !== 'video/mp4' && mimeType !== 'video/webm')) return Response.json({ error: 'Invalid video details' }, { status: 400 })
   const id = randomUUID()
-  const pathname = `videos/${id}.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`
-  const thumbnailPath = `videos/${id}-thumbnail.jpg`
+  const videoPath = `videos/${id}/video.${mimeType === 'video/mp4' ? 'mp4' : 'webm'}`
+  const thumbnailPath = `videos/${id}/thumbnail.jpg`
+  let draftCreated = false
   try {
     const created = await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('frame-video-categories'))`)
@@ -34,11 +36,32 @@ export async function POST(request: Request) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${user.id}))`)
       const [recent] = await tx.select({ value: count() }).from(videos).where(and(eq(videos.userId, user.id), gte(videos.createdAt, new Date(Date.now() - 86400000))))
       if (recent.value >= 20) return false
-      await tx.insert(videos).values({ id, userId: user.id, title: title.trim(), description: description.trim(), category, mimeType, blobPath: pathname, thumbnailBlobPath: thumbnailPath, published: false })
+      await tx.insert(videos).values({ id, userId: user.id, title: title.trim(), description: description.trim(), category, mimeType, blobPath: toSupabaseVideoReference(videoPath), thumbnailBlobPath: toSupabaseVideoReference(thumbnailPath), published: false })
       return true
     })
     if (created === 'INVALID_CATEGORY') return Response.json({ error: 'Choose an available video category.' }, { status: 400 })
     if (!created) return Response.json({ error: 'Daily upload limit reached' }, { status: 429 })
-    return Response.json({ id, pathname, thumbnailPath })
-  } catch (error) { console.error('Video preparation failed', error); return Response.json({ error: 'Could not prepare upload' }, { status: 500 }) }
+    draftCreated = true
+
+    const storage = createVideoStorageAdminClient()
+    const [videoUpload, thumbnailUpload] = await Promise.all([
+      storage.storage.from(VIDEO_STORAGE_BUCKET).createSignedUploadUrl(videoPath),
+      storage.storage.from(VIDEO_STORAGE_BUCKET).createSignedUploadUrl(thumbnailPath),
+    ])
+    if (videoUpload.error || thumbnailUpload.error || !videoUpload.data?.token || !thumbnailUpload.data?.token) throw new Error('Could not create a secure upload link.')
+
+    return Response.json({
+      id,
+      endpoint: getResumableUploadEndpoint(),
+      video: { path: videoPath, token: videoUpload.data.token },
+      thumbnail: { path: thumbnailPath, token: thumbnailUpload.data.token },
+    })
+  } catch (error) {
+    if (draftCreated) {
+      try { await db.delete(videos).where(and(eq(videos.id, id), eq(videos.userId, user.id), eq(videos.published, false))) }
+      catch (cleanupError) { console.error('Could not remove failed video draft', cleanupError) }
+    }
+    console.error('Video preparation failed', error)
+    return Response.json({ error: 'Could not prepare upload' }, { status: 500 })
+  }
 }

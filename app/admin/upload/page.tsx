@@ -8,5 +8,5 @@ export default async function AdminUploadPage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect('/admin')
   const categories = await getVideoCategories()
-  return <div className="admin-page admin-upload-page"><div className="admin-page-heading"><div><span className="section-kicker">CATALOG</span><h1>Upload a video</h1><p>Add a new story to the Frame library.</p></div></div><UploadForm name={session.user.name} categories={categories} /></div>
+  return <div className="admin-page admin-upload-page"><div className="admin-page-heading"><div><span className="section-kicker">CREATOR STUDIO</span><h1>New video</h1><p>Prepare a story for the Frame library.</p></div><span className="upload-storage-note">PRIVATE SUPABASE STORAGE</span></div><UploadForm name={session.user.name} categories={categories} /></div>
 }
