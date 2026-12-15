@@ -84,7 +84,7 @@ export function AuthForm({ initialSignup = false, adminMode = false, redirectTo 
   return <div className="form-card">
     <span className="section-kicker">{adminMode ? 'ADMIN ACCESS' : 'CURSORY.CLICK ACCOUNT'}</span>
     <h1>{verificationPending ? 'Check your email.' : adminMode ? 'Administrator sign in.' : isSignup ? 'Start sharing stories.' : 'Welcome back.'}</h1>
-    <p>{verificationPending ? `Enter the six-digit code sent to ${email} to finish creating your account.` : adminMode ? 'Sign in with an administrator account to manage your video library and members.' : isSignup ? 'Create an account to join cursory.click. Video uploads are reserved for administrators.' : 'Sign in to your cursory.click account.'}</p>
+    {!signupOnly && <p>{verificationPending ? `Enter the six-digit code sent to ${email} to finish creating your account.` : adminMode ? 'Sign in with an administrator account to manage your video library and members.' : isSignup ? 'Create an account to join cursory.click. Video uploads are reserved for administrators.' : 'Sign in to your cursory.click account.'}</p>}
     <form onSubmit={submit} className="creator-form">
       {verificationPending ? <label htmlFor="verification-code">Verification code<input id="verification-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} required value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} /></label> : <>
         {isSignup && <label>Name<input required maxLength={100} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} /> </label>}
