@@ -170,6 +170,11 @@ export const videoSiteSettings = pgTable('video_site_settings', {
   seoSocialDescription: varchar('seo_social_description', { length: 300 }).notNull().default('A home for remarkable videos and the creators who make them. Discover your next story on cursory.click.'),
   seoImageUrl: text('seo_image_url').notNull().default('/seo-banner.png'),
   canonicalUrl: varchar('canonical_url', { length: 2048 }).notNull().default(''),
+  socialFacebookUrl: text('social_facebook_url').notNull().default(''),
+  socialInstagramUrl: text('social_instagram_url').notNull().default(''),
+  socialYoutubeUrl: text('social_youtube_url').notNull().default(''),
+  socialTiktokUrl: text('social_tiktok_url').notNull().default(''),
+  socialXUrl: text('social_x_url').notNull().default(''),
   updatedBy: text('updated_by'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })

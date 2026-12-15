@@ -76,6 +76,6 @@ export function PasswordResetForm({ token, invalidToken = false }: { token: stri
 
     {error && (sent || completed) && <p role="alert" className="form-error">{error}</p>}
     {sent && <p role="status" className="sr-only">If an account matches that email, a password reset link is on its way.</p>}
-    {completed ? <a className="text-button" href="/sign-in">Return to sign in</a> : <a className="text-button" href="/admin">Return to administrator sign in</a>}
+    <a className="text-button" href="/sign-in">Return to sign in</a>
   </section>
 }

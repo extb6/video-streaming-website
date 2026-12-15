@@ -100,7 +100,7 @@ function VideoCard({ video }: { video: Video }) {
   </article>
 }
 
-type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
+type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage' | 'socialFacebookUrl' | 'socialInstagramUrl' | 'socialYoutubeUrl' | 'socialTiktokUrl' | 'socialXUrl'>
 
 export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialAnnouncements, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, viewerImageUrl, publishedVideoId, shortsOnly = false }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialAnnouncements: Announcement[]; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; viewerImageUrl: string | null; publishedVideoId?: string; shortsOnly?: boolean }) {
   const { data } = useSWR<{ videos: Video[]; categories: string[]; available: boolean; ad: VideoAdData | null; settings: CatalogSettings }>('/api/videos', async (url: string) => {
@@ -140,10 +140,11 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     </header>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-mobile-top"><Brand name={settings.projectName} logoUrl={settings.logoUrl} /><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={20} /></button></div>
+      {isAuthenticated && <div className="sidebar-mobile-account"><a href="/account" onClick={() => setMenuOpen(false)}><UserAvatar imageUrl={viewerImageUrl} name={viewerName || viewerEmail || 'Viewer'} className="profile-avatar" /><span><strong>{viewerName || 'Your account'}</strong><small>{viewerEmail}</small></span></a><SignOutButton className="sidebar-mobile-signout" /></div>}
       <nav className="sidebar-section"><a className="side-link active" href="#browse" onClick={() => chooseCategory('All videos')}><Home size={20} fill="currentColor" /> Home</a><a className="side-link" href="#browse" onClick={() => setMenuOpen(false)}><Compass size={20} /> Explore</a><a className="side-link" href="/shorts" onClick={() => setMenuOpen(false)}><Play size={20} /> Shorts</a>{isAuthenticated ? <a className="side-link" href="/account" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Your account</a> : <a className="side-link" href="/register" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Create account</a>}{isAdmin && <><a className="side-link" href="/admin" onClick={() => setMenuOpen(false)}><Home size={20} /> Admin</a><a className="side-link" href="/admin/upload" onClick={() => setMenuOpen(false)}><Upload size={20} /> Upload</a></>}</nav>
       <div className="sidebar-section"><h2>Explore</h2>{categories.map((item) => <button key={item} className={`side-link category-link${category === item ? ' active' : ''}`} type="button" onClick={() => chooseCategory(item)}><Clapperboard size={19} />{item}</button>)}</div>
       <div className="sidebar-footer">{settings.tagline}<br />© 2026 {settings.projectName}{settings.supportEmail && <><br /><a href={`mailto:${settings.supportEmail}`}>Contact support</a></>}</div>
-      <div className="sidebar-social"><SocialFooter siteName={settings.projectName} /></div>
+      <div className="sidebar-social"><SocialFooter siteName={settings.projectName} links={{ socialFacebookUrl: settings.socialFacebookUrl, socialInstagramUrl: settings.socialInstagramUrl, socialYoutubeUrl: settings.socialYoutubeUrl, socialTiktokUrl: settings.socialTiktokUrl, socialXUrl: settings.socialXUrl }} /></div>
     </aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">

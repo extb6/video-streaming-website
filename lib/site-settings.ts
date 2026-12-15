@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { videoSiteSettings } from '@/lib/admin-schema'
 
-export type SiteSettings = { projectName: string; tagline: string; description: string; logoUrl: string | null; supportEmail: string | null; videosPerRow: number; videosPerPage: number; seoTitle: string; seoDescription: string; seoKeywords: string; seoSocialTitle: string; seoSocialDescription: string; seoImageUrl: string; canonicalUrl: string }
+export type SiteSettings = { projectName: string; tagline: string; description: string; logoUrl: string | null; supportEmail: string | null; videosPerRow: number; videosPerPage: number; seoTitle: string; seoDescription: string; seoKeywords: string; seoSocialTitle: string; seoSocialDescription: string; seoImageUrl: string; canonicalUrl: string; socialFacebookUrl: string; socialInstagramUrl: string; socialYoutubeUrl: string; socialTiktokUrl: string; socialXUrl: string }
 
 export const defaultSiteSettings: SiteSettings = {
   projectName: 'cursory.click',
@@ -20,6 +20,11 @@ export const defaultSiteSettings: SiteSettings = {
   seoSocialDescription: 'A home for remarkable videos and the creators who make them. Discover your next story on cursory.click.',
   seoImageUrl: '/seo-banner.png',
   canonicalUrl: '',
+  socialFacebookUrl: '',
+  socialInstagramUrl: '',
+  socialYoutubeUrl: '',
+  socialTiktokUrl: '',
+  socialXUrl: '',
 }
 
 export async function getSiteSettings() {
@@ -38,6 +43,11 @@ export async function getSiteSettings() {
     seoSocialDescription: videoSiteSettings.seoSocialDescription,
     seoImageUrl: videoSiteSettings.seoImageUrl,
     canonicalUrl: videoSiteSettings.canonicalUrl,
+    socialFacebookUrl: videoSiteSettings.socialFacebookUrl,
+    socialInstagramUrl: videoSiteSettings.socialInstagramUrl,
+    socialYoutubeUrl: videoSiteSettings.socialYoutubeUrl,
+    socialTiktokUrl: videoSiteSettings.socialTiktokUrl,
+    socialXUrl: videoSiteSettings.socialXUrl,
   }).from(videoSiteSettings).where(eq(videoSiteSettings.id, 1)).limit(1)
   return settings ?? defaultSiteSettings
 }
