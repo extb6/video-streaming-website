@@ -1,2 +1,3 @@
-export const MIN_VIDEO_SIZE_BYTES = 10 * 1024 * 1024
-export const MAX_VIDEO_SIZE_BYTES = 1024 * 1024 * 1024
+export const MIN_VIDEO_SIZE_BYTES = 2 * 1024 * 1024
+export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024
+export const MAX_VIDEO_UPLOADS_PER_DAY = 20
