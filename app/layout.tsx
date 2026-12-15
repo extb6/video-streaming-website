@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import Script from 'next/script'
 import { Geist, Geist_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
@@ -46,5 +47,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#0f0f0f' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className="bg-background"><body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}><ImpersonationBanner />{children}<AppChrome />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+  return <html lang="en" className="bg-background"><body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}><Script src="https://quge5.com/88/tag.min.js" data-zone="324488" async data-cfasync="false" strategy="beforeInteractive" /><ImpersonationBanner />{children}<AppChrome />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }
