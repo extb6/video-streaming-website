@@ -5,6 +5,9 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Activity, BadgeCheck, Clock3, CreditCard, LayoutDashboard, Settings2, Menu, X } from 'lucide-react'
 import { SignOutButton } from '@/components/sign-out-button'
+import { AnnouncementFeed } from '@/components/announcement-feed'
+import { UserAvatar } from '@/components/user-avatar'
+import type { Announcement } from '@/lib/announcement-types'
 import { useState } from 'react'
 
 const navigation = [
@@ -15,13 +18,13 @@ const navigation = [
   { href: '/account/creator', label: 'Publisher access', icon: BadgeCheck },
 ]
 
-export function AccountShell({ children, name, email, projectName, logoUrl }: { children: ReactNode; name: string; email: string; projectName: string; logoUrl: string | null }) {
+export function AccountShell({ children, name, email, imageUrl, announcements, projectName, logoUrl }: { children: ReactNode; name: string; email: string; imageUrl: string | null; announcements: Announcement[]; projectName: string; logoUrl: string | null }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   return <div className="admin-root account-root">
     <header className="admin-header">
       <Link href="/" className="brand" aria-label={`${projectName} home`}>{logoUrl ? <img className="brand-logo" src={logoUrl} alt="" /> : <span className="brand-mark"><Activity size={17} /></span>}<span>{projectName}</span></Link>
-      <div className="admin-header-right"><span className="admin-user">{name || email}</span><SignOutButton /><button className="icon-button dashboard-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close account menu' : 'Open account menu'} aria-expanded={menuOpen}><span className="sr-only">{menuOpen ? 'Close account menu' : 'Open account menu'}</span>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
+      <div className="admin-header-right"><UserAvatar imageUrl={imageUrl} name={name || email} className="dashboard-header-avatar" /><span className="admin-user">{name || email}</span><SignOutButton /><button className="icon-button dashboard-menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close account menu' : 'Open account menu'} aria-expanded={menuOpen}><span className="sr-only">{menuOpen ? 'Close account menu' : 'Open account menu'}</span>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
     </header>
     <div className="admin-workspace">
       <aside className={`admin-sidebar${menuOpen ? ' dashboard-nav-open' : ''}`} aria-label="Account navigation">
@@ -32,7 +35,7 @@ export function AccountShell({ children, name, email, projectName, logoUrl }: { 
         })}</nav>
         <div className="admin-sidebar-footer"><span className="status-dot" />{projectName} member account</div>
       </aside>
-      <main className="admin-main">{children}</main>
+      <main className="admin-main"><AnnouncementFeed initialAnnouncements={announcements} surface="dashboard" />{children}</main>
     </div>
   </div>
 }

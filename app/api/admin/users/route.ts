@@ -8,7 +8,7 @@ import { authUsers, videoAdmins, videoMemberStatus, videoSubscriptions, videoWal
 
 export async function GET(request: Request) {
   if (!(await getAdminUser(request))) return Response.json({ error: 'Unauthorized' }, { status: 401 })
-  const users = await db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email, emailVerified: authUsers.emailVerified, createdAt: authUsers.createdAt }).from(authUsers).orderBy(desc(authUsers.createdAt)).limit(200)
+  const users = await db.select({ id: authUsers.id, name: authUsers.name, email: authUsers.email, image: authUsers.image, emailVerified: authUsers.emailVerified, createdAt: authUsers.createdAt }).from(authUsers).orderBy(desc(authUsers.createdAt)).limit(200)
   const userIds = users.map((user) => user.id)
   const [admins, statuses, wallets, subscriptions] = userIds.length ? await Promise.all([
     db.select({ userId: videoAdmins.userId }).from(videoAdmins).where(inArray(videoAdmins.userId, userIds)),
