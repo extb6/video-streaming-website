@@ -36,9 +36,10 @@ export async function generateMetadata(): Promise<Metadata> {
         images: [{ url: settings.seoImageUrl, alt: settings.seoSocialTitle }],
       },
       icons: { icon: '/icon.svg', apple: '/cursory-mark.png' },
+      other: { 'bc34926284d6d64e6ff87984b687cbe0967d505f': 'bc34926284d6d64e6ff87984b687cbe0967d505f' },
     }
   } catch {
-    return { title: 'cursory.click — Stories worth watching', description: 'Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
+    return { title: 'cursory.click — Stories worth watching', description: 'Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' }, other: { 'bc34926284d6d64e6ff87984b687cbe0967d505f': 'bc34926284d6d64e6ff87984b687cbe0967d505f' } }
   }
 }
 
