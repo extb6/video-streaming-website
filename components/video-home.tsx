@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import useSWR from 'swr'
 import { BadgeCheck, Clapperboard, Compass, Home, Menu, Play, Search, Upload, Video as VideoIcon, X, ChevronDown, UserRound, Sparkles, Bell, LockKeyhole } from 'lucide-react'
 import type { Video } from '@/lib/videos'
@@ -27,10 +27,59 @@ function formatPublishedDate(value: string) {
 }
 
 function VideoCard({ video }: { video: Video }) {
+  const previewRef = useRef<HTMLVideoElement>(null)
+  const holdTimerRef = useRef<number | null>(null)
+  const holdingRef = useRef(false)
+  const suppressClickRef = useRef(false)
+  const [previewing, setPreviewing] = useState(false)
+
+  async function startPreview() {
+    const preview = previewRef.current
+    if (!preview) return
+    try {
+      await preview.play()
+      setPreviewing(true)
+    } catch {
+      setPreviewing(false)
+    }
+  }
+
+  function stopPreview() {
+    const preview = previewRef.current
+    if (preview) {
+      preview.pause()
+      preview.currentTime = 0
+    }
+    setPreviewing(false)
+  }
+
+  function beginHold() {
+    holdingRef.current = false
+    holdTimerRef.current = window.setTimeout(() => {
+      holdingRef.current = true
+      void startPreview()
+    }, 320)
+  }
+
+  function endHold() {
+    if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current)
+    holdTimerRef.current = null
+    if (holdingRef.current) {
+      suppressClickRef.current = true
+      holdingRef.current = false
+      stopPreview()
+    }
+  }
+
   return <article className={`video-card${video.isShort ? ' short-video-card' : ''}`}>
-    <a href={`/watch/${video.id}`}>
-      <div className="video-card-art">
-        {video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="" loading="lazy" /> : <video src={`/api/videos/${video.id}/stream#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" />}
+    <a href={`/watch/${video.id}`} onClick={(event) => {
+      if (!suppressClickRef.current) return
+      event.preventDefault()
+      suppressClickRef.current = false
+    }}>
+      <div className={`video-card-art${previewing ? ' is-previewing' : ''}`} onPointerEnter={(event) => { if (event.pointerType === 'mouse') void startPreview() }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') { if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current); holdTimerRef.current = null; stopPreview() } }} onPointerDown={(event) => { if (event.pointerType !== 'mouse') beginHold() }} onPointerUp={endHold} onPointerCancel={() => { endHold(); stopPreview() }}>
+        {video.thumbnailUrl && <img className="video-card-thumbnail" src={video.thumbnailUrl} alt="" loading="lazy" />}
+        <video ref={previewRef} className={`video-card-preview${video.thumbnailUrl ? '' : ' video-card-fallback'}`} src={`/api/videos/${video.id}/stream#t=0.1`} muted playsInline loop preload="none" tabIndex={-1} aria-hidden="true" />
         {video.premiumOnly && <span className="video-premium-label"><LockKeyhole size={13} /> Premium</span>}
         {video.isShort && <span className="video-short-label">SHORT</span>}
         <span className="video-play"><Play size={22} fill="currentColor" /></span>
@@ -50,7 +99,7 @@ function VideoCard({ video }: { video: Video }) {
 
 type CatalogSettings = Pick<SiteSettings, 'projectName' | 'tagline' | 'description' | 'logoUrl' | 'supportEmail' | 'videosPerRow' | 'videosPerPage'>
 
-export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, publishedVideoId }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; publishedVideoId?: string }) {
+export function VideoHome({ videos: initialVideos, categories: initialCategories, catalogAvailable: initialCatalogAvailable, ad: initialAd, settings: initialSettings, initialCategory = 'All videos', isAdmin, isAuthenticated, viewerName, viewerEmail, publishedVideoId, shortsOnly = false }: { videos: Video[]; categories: string[]; catalogAvailable: boolean; ad: VideoAdData | null; settings: CatalogSettings; initialCategory?: string; isAdmin: boolean; isAuthenticated: boolean; viewerName: string; viewerEmail: string; publishedVideoId?: string; shortsOnly?: boolean }) {
   const { data } = useSWR<{ videos: Video[]; categories: string[]; available: boolean; ad: VideoAdData | null; settings: CatalogSettings }>('/api/videos', async (url: string) => {
     const response = await fetch(url)
     if (!response.ok) throw new Error('Catalog unavailable')
@@ -70,7 +119,8 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
   const filtered = useMemo(() => videos.filter((video) => (category === 'All videos' || video.category === category) && `${video.title} ${video.description} ${video.publisherName}`.toLowerCase().includes(query.toLowerCase())), [videos, category, query])
   const shortVideos = filtered.filter((video) => video.isShort)
   const regularVideos = filtered.filter((video) => !video.isShort)
-  const visibleVideos = regularVideos.slice(0, page * settings.videosPerPage)
+  const catalogVideos = shortsOnly ? shortVideos : regularVideos
+  const visibleVideos = catalogVideos.slice(0, page * settings.videosPerPage)
   const gridStyle = { '--video-columns': settings.videosPerRow } as CSSProperties
 
   function chooseCategory(value: string) { setCategory(value); setPage(1); setMenuOpen(false) }
@@ -87,23 +137,19 @@ export function VideoHome({ videos: initialVideos, categories: initialCategories
     </header>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`} aria-label="Main navigation">
       <div className="sidebar-mobile-top"><Brand name={settings.projectName} logoUrl={settings.logoUrl} /><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={20} /></button></div>
-      <nav className="sidebar-section"><a className="side-link active" href="#browse" onClick={() => chooseCategory('All videos')}><Home size={20} fill="currentColor" /> Home</a><a className="side-link" href="#browse" onClick={() => setMenuOpen(false)}><Compass size={20} /> Explore</a>{isAuthenticated ? <a className="side-link" href="/account" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Your account</a> : <><a className="side-link" href="/sign-in?mode=signup" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Join {settings.projectName}</a><a className="side-link" href="/sign-in" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Sign in</a></>}{isAdmin && <><a className="side-link" href="/admin" onClick={() => setMenuOpen(false)}><Home size={20} /> Admin</a><a className="side-link" href="/admin/upload" onClick={() => setMenuOpen(false)}><Upload size={20} /> Upload</a></>}</nav>
+      <nav className="sidebar-section"><a className="side-link active" href="#browse" onClick={() => chooseCategory('All videos')}><Home size={20} fill="currentColor" /> Home</a><a className="side-link" href="#browse" onClick={() => setMenuOpen(false)}><Compass size={20} /> Explore</a><a className="side-link" href="/shorts" onClick={() => setMenuOpen(false)}><Play size={20} /> Shorts</a>{isAuthenticated ? <a className="side-link" href="/account" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Your account</a> : <><a className="side-link" href="/sign-in?mode=signup" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Join {settings.projectName}</a><a className="side-link" href="/sign-in" onClick={() => setMenuOpen(false)}><UserRound size={20} /> Sign in</a></>}{isAdmin && <><a className="side-link" href="/admin" onClick={() => setMenuOpen(false)}><Home size={20} /> Admin</a><a className="side-link" href="/admin/upload" onClick={() => setMenuOpen(false)}><Upload size={20} /> Upload</a></>}</nav>
       <div className="sidebar-section"><h2>Explore</h2>{categories.map((item) => <button key={item} className={`side-link category-link${category === item ? ' active' : ''}`} type="button" onClick={() => chooseCategory(item)}><Clapperboard size={19} />{item}</button>)}</div>
       <div className="sidebar-footer">{settings.tagline}<br />© 2026 {settings.projectName}{settings.supportEmail && <><br /><a href={`mailto:${settings.supportEmail}`}>Contact support</a></>}</div>
     </aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}
     <main className="main-area" id="browse">
       {publishedVideo && <div className="publish-success" role="status"><strong>Published successfully</strong><span>{publishedVideo.title} is now live on {settings.projectName}.</span><a href={`/watch/${publishedVideo.id}`}>Watch video</a></div>}
-      <section className="shorts-section" aria-labelledby="shorts-heading">
-        <div className="browse-heading"><div><span className="section-kicker">QUICK STORIES</span><h2 id="shorts-heading">Shorts</h2></div><span className="browse-count">{shortVideos.length} {shortVideos.length === 1 ? 'short' : 'shorts'}</span></div>
-        {shortVideos.length ? <div className="shorts-grid">{shortVideos.slice(0, 8).map((video) => <VideoCard key={video.id} video={video} />)}</div> : <p className="shorts-empty">Vertical quick stories will show up here as they are published.</p>}
-      </section>
-      <div className="browse-heading"><div><span className="section-kicker">CURATED FOR YOUR NEXT WATCH</span><h2>Stories worth watching</h2></div><span className="browse-count">{regularVideos.length} {regularVideos.length === 1 ? 'film' : 'films'}</span></div>
+      <div className="browse-heading"><div><span className="section-kicker">{shortsOnly ? 'QUICK STORIES' : 'CURATED FOR YOUR NEXT WATCH'}</span><h2>{shortsOnly ? 'Shorts' : 'Stories worth watching'}</h2></div><span className="browse-count">{catalogVideos.length} {shortsOnly ? (catalogVideos.length === 1 ? 'short' : 'shorts') : (catalogVideos.length === 1 ? 'film' : 'films')}</span></div>
       <div className="filters" aria-label="Video categories">{categoryFilters.map((item) => <button key={item} className={category === item ? 'filter active' : 'filter'} onClick={() => chooseCategory(item)} aria-pressed={category === item}>{item === 'All videos' ? 'All' : item}</button>)}</div>
       <section className="browse-section" id="videos" aria-label="Videos">
         <VideoAd ad={ad} />
-        {visibleVideos.length ? <div className="video-grid" style={gridStyle}>{visibleVideos.map((video) => <VideoCard key={video.id} video={video} />)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here') : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.') : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
-        {visibleVideos.length < filtered.length && <div className="catalog-more-wrap"><button className="admin-secondary-button" type="button" onClick={() => setPage((value) => value + 1)}>Show more videos</button></div>}
+        {visibleVideos.length ? <div className="video-grid" style={gridStyle}>{visibleVideos.map((video) => <VideoCard key={video.id} video={video} />)}</div> : <div className="empty-state"><div className="empty-icon"><VideoIcon size={32} /></div><h1>{catalogAvailable ? (shortsOnly ? 'No Shorts yet' : (query || category !== 'All videos' ? 'No videos found' : 'Your next favorite video starts here')) : 'The catalog is temporarily unavailable'}</h1><p>{catalogAvailable ? (shortsOnly ? 'Vertical quick stories will show up here as they are published.' : (query || category !== 'All videos' ? 'Try a different search or choose another category.' : 'There are no videos here yet. Check back soon for new stories.')) : 'Please try again later.'}</p>{isAdmin && catalogAvailable && !query && category === 'All videos' && <a className="empty-upload" href="/admin/upload"><Upload size={17} /> Upload a video</a>}</div>}
+        {visibleVideos.length < catalogVideos.length && <div className="catalog-more-wrap"><button className="admin-secondary-button" type="button" onClick={() => setPage((value) => value + 1)}>Show more videos</button></div>}
       </section>
     </main>
     <footer className="site-footer"><div><strong>{settings.projectName}</strong><span>Stories worth watching. Share one you love.</span></div><SocialFooter siteName={settings.projectName} /></footer>
