@@ -1,5 +1,4 @@
 import { Analytics } from '@vercel/analytics/next'
-import Script from 'next/script'
 import { Geist, Geist_Mono } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
@@ -37,15 +36,14 @@ export async function generateMetadata(): Promise<Metadata> {
         images: [{ url: settings.seoImageUrl, alt: settings.seoSocialTitle }],
       },
       icons: { icon: '/icon.svg', apple: '/cursory-mark.png' },
-      other: { monetag: '59ac371234fd2ea57ff86bae742aaddc' },
     }
   } catch {
-    return { title: 'cursory.click — Stories worth watching', description: 'Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' }, other: { monetag: '59ac371234fd2ea57ff86bae742aaddc' } }
+    return { title: 'cursory.click — Stories worth watching', description: 'Discover remarkable stories, follow independent creators, and stream the videos worth your time on cursory.click.', icons: { icon: '/icon.svg', apple: '/cursory-mark.png' } }
   }
 }
 
 export const viewport: Viewport = { themeColor: '#0f0f0f' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className="bg-background"><body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}><Script src="https://quge5.com/88/tag.min.js" data-zone="324488" async data-cfasync="false" strategy="beforeInteractive" /><ImpersonationBanner />{children}<AppChrome />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+  return <html lang="en" className="bg-background"><body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}><ImpersonationBanner />{children}<AppChrome />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }
