@@ -8,7 +8,7 @@ import { AppChrome } from '@/components/app-chrome'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
-
+<meta name="juicyads-site-verification" content="d1767bc6ed8d04d3ab85342048b037d3">
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const settings = await getSiteSettings()
