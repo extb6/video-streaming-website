@@ -5,6 +5,7 @@ import './globals.css'
 import { getSiteSettings } from '@/lib/site-settings'
 import { ImpersonationBanner } from '@/components/impersonation-banner'
 import { AppChrome } from '@/components/app-chrome'
+import { JuicyAdsPopunder } from '@/components/juicyads-popunder'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ImpersonationBanner />
         {children}
         <AppChrome />
+        <JuicyAdsPopunder />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
