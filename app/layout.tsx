@@ -8,7 +8,7 @@ import { AppChrome } from '@/components/app-chrome'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
-<meta name="juicyads-site-verification" content="d1767bc6ed8d04d3ab85342048b037d3">
+
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const settings = await getSiteSettings()
@@ -45,5 +45,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = { themeColor: '#0f0f0f' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" className="bg-background"><body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}><ImpersonationBanner />{children}<AppChrome />{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+  return (
+    <html lang="en" className="bg-background">
+      <head>
+        <meta name="juicyads-site-verification" content="d1767bc6ed8d04d3ab85342048b037d3" />
+      </head>
+      <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
+        <ImpersonationBanner />
+        {children}
+        <AppChrome />
+        {process.env.NODE_ENV === 'production' && <Analytics />}
+      </body>
+    </html>
+  )
 }
